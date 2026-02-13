@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "195491650631",
+    "project_id": "houserite-6cbdd",
+    "storage_bucket": "houserite-6cbdd.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:195491650631:android:95b9a079ab9535e787e562",
+        "android_client_info": {
+          "package_name": "com.example.houseriteapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCZAx9XoB0u_T6eFfA8_MCHyonr9TWtqgU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:195491650631:android:bcb7ab8a8dd1a24087e562",
+        "android_client_info": {
+          "package_name": "com.houserite.houseriteapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCZAx9XoB0u_T6eFfA8_MCHyonr9TWtqgU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

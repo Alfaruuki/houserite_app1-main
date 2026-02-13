@@ -1,0 +1,90 @@
+name: houseriteapp
+description: "A new Flutter project."
+
+publish_to: 'none' # Remove this line if you wish to publish to pub.dev
+
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.8.1
+
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  cupertino_icons: ^1.0.8
+
+  #flutter_local_notifications: ^17.0.0
+
+  image_picker: ^0.8.7+5
+
+  google_maps_flutter: ^2.2.3
+
+  geocoding: ^2.1.1
+
+  url_launcher: ^6.1.0
+
+  supabase_flutter: ^2.3.4  # check latest version
+
+  cloud_firestore: ^4.8.0
+
+  firebase_storage: ^11.7.0
+
+  google_sign_in: ^6.1.5  # optional for Google sign-in
+
+  intl: ^0.18.1
+
+  share_plus: ^7.0.0
+
+  app_links: ^6.1.0
+
+  shared_preferences: ^2.2.2
+
+  cached_network_image: ^3.2.3
+
+  syncfusion_flutter_charts: ^26.1.39
+
+  provider: ^6.0.5  # For state management
+
+  http: ^1.2.0
+
+  flutter_secure_storage: ^10.0.0
+
+  firebase_core: ^2.24.0
+
+  firebase_messaging: ^14.7.0
+
+  flutter_local_notifications: ^17.0.0
+
+  #http: ^1.1.0
+  #paystack_flutter_sdk: ^0.0.1-alpha.2
+  #flutterwave: ^3.0.4  # Correct Flutterwave package
+
+  #pdf: ^3.10.1
+  #printing: ^5.11.2
+  #path_provider: ^2.1.5
+  #open_file: ^3.5.4
+  #universal_html: 2.2.1
+  #file_saver: ^0.2.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_launcher_icons: "^0.13.1"
+
+  flutter_lints: ^5.0.0
+
+flutter:
+  assets:
+    - assets/logo.jpg
+    - assets/placeholder.jpg
+  uses-material-design: true
+
+flutter_icons:
+  android: true
+  ios: true
+  image_path: "assets/logo.jpg"  # Path to your new icon (1024x1024 recommended)
+  adaptive_icon_background: "#FFFFFF"  # (Optional) Background color for Android adaptive icons
+  adaptive_icon_foreground: "assets/logo.jpg"  # (Optional) Foreground layer

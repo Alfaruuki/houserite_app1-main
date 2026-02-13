@@ -1,0 +1,35 @@
+steps:
+  # Build the Docker image
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'build'
+      - '-t'
+      - 'gcr.io/$PROJECT_ID/houserite-api:$SHORT_SHA'
+      - '-t'
+      - 'gcr.io/$PROJECT_ID/houserite-api:latest'
+      - '.'
+    dir: 'server'
+
+  # Push the image to Container Registry
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'push'
+      - 'gcr.io/$PROJECT_ID/houserite-api:$SHORT_SHA'
+
+  # Deploy to Cloud Run
+  - name: 'gcr.io/cloud-builders/gke-deploy'
+    args:
+      - run
+      - --filename=server/
+      - --image=gcr.io/$PROJECT_ID/houserite-api:$SHORT_SHA
+      - --location=us-central1
+      - --output=/dev/null
+
+images:
+  - 'gcr.io/$PROJECT_ID/houserite-api:$SHORT_SHA'
+  - 'gcr.io/$PROJECT_ID/houserite-api:latest'
+
+options:
+  machineType: 'N1_HIGHCPU_8'
+
+timeout: 1800s

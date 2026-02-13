@@ -1,0 +1,34 @@
+from sqlalchemy import create_engine
+from sqlalchemy.ext.declarative import declarative_base
+from sqlalchemy.orm import sessionmaker
+import os
+from dotenv import load_dotenv
+
+# Load .env file if it exists, but environment variables take precedence
+load_dotenv(override=False)
+
+# Prefer environment variable, fall back to .env file
+SQLALCHEMY_DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://postgres:Awesomeen000@localhost:5433/houseriteapp")
+
+# Add pool pre-ping and other resilience settings
+engine = create_engine(
+    SQLALCHEMY_DATABASE_URL,
+    pool_pre_ping=True,  # Check connection validity before using
+    pool_recycle=3600,   # Recycle connections every hour
+    connect_args={
+        "connect_timeout": 5,  # Connection timeout
+        "keepalives": 1,
+        "keepalives_idle": 30,
+    }
+)
+SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+
+Base = declarative_base()
+
+# Dependency to get DB session
+def get_db():
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()

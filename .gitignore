@@ -1,0 +1,20 @@
+# Flutter/Dart
+**/build/
+**/.dart_tool/
+**/.idea/
+**/.vscode/
+*.iml
+*.lock
+*.log
+
+# Python
+**/__pycache__/
+**/*.pyc
+**/venv/
+**/env/
+**/.env
+**/.venv
+
+# OS files
+.DS_Store
+Thumbs.db

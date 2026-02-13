@@ -1,0 +1,349 @@
+import 'package:flutter/material.dart';
+import 'package:houseriteapp/homePage.dart';
+import 'package:houseriteapp/landingPage.dart';
+import 'package:houseriteapp/features/auth/view/pages/loginPage.dart';
+import 'package:houseriteapp/features/auth/view/pages/SignupPage.dart';
+import 'package:houseriteapp/aboutPage.dart';
+import 'package:houseriteapp/adminDashboardPage.dart';
+import 'package:houseriteapp/apartmentDetailPage.dart';
+import 'package:houseriteapp/savedPage.dart';
+import 'package:houseriteapp/CheckoutPage.dart';
+import 'package:houseriteapp/AdminConversationsPage.dart';
+import 'package:houseriteapp/AdminUsersPage.dart';
+import 'package:houseriteapp/AdminPropertyPage.dart';
+import 'package:houseriteapp/AdminAnalyticsPage.dart';
+import 'package:houseriteapp/AdminSettingsPage.dart';
+import 'package:provider/provider.dart';
+import 'package:houseriteapp/ThemeProvider.dart';
+import 'package:houseriteapp/termsofservicepage.dart';
+import 'package:houseriteapp/privacypolicypage.dart';
+import 'package:houseriteapp/careerpage.dart';
+import 'package:houseriteapp/MessagesPage.dart';
+import 'package:houseriteapp/AdminCareersManagementPage.dart';
+import 'package:houseriteapp/careerpage2.dart';
+import 'package:houseriteapp/features/auth/view/pages/forgetPassword.dart';
+import 'package:houseriteapp/features/auth/view/pages/EnterCodeScreen.dart';
+import 'package:houseriteapp/features/auth/view/pages/PasswordResetScreen.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'firebase_options.dart';
+import 'package:houseriteapp/Service/notification_service.dart';
+
+void main() async {
+  debugPrint('🚀 App starting...');
+  WidgetsFlutterBinding.ensureInitialized();
+  debugPrint('🚀 Flutter binding initialized');
+  
+  // Run app immediately, initialize Firebase and notifications after
+  runApp(const HouseriteApp());
+  
+  // Initialize after app starts (non-blocking)
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    _initializeServices();
+  });
+}
+
+Future<void> _initializeServices() async {
+  debugPrint('⚙️ Initializing services...');
+  
+  // Initialize Firebase
+  try {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+    debugPrint('✅ Firebase initialized');
+  } catch (e) {
+    debugPrint('❌ Firebase error: $e');
+  }
+  
+  // Initialize notifications
+  try {
+    await NotificationService.initializeNotifications();
+    debugPrint('✅ Notifications initialized');
+  } catch (e) {
+    debugPrint('❌ Notification error: $e');
+  }
+}
+
+class HouseriteApp extends StatefulWidget {
+  const HouseriteApp({super.key});
+
+  @override
+  State<HouseriteApp> createState() => HouseriteAppState();
+}
+
+class HouseriteAppState extends State<HouseriteApp> {
+  // ADD: Secure storage for JWT tokens
+  final FlutterSecureStorage _secureStorage = const FlutterSecureStorage();
+  bool _isLoading = true;
+  String? _initialRoute;
+  Map<String, dynamic>? _currentUser; // Store user data
+
+  @override
+  void initState() {
+    super.initState();
+    // Check auth state asynchronously (non-blocking)
+    _checkAuthState();
+  }
+
+  Future<void> _checkAuthState() async {
+    try {
+      debugPrint('🔐 Checking auth state...');
+      // 1. Check if we have a stored token
+      final token = await _secureStorage.read(key: 'auth_token');
+      debugPrint('🔐 Token check completed: ${token != null ? 'Found' : 'Not found'}');
+      
+      if (token != null && token.isNotEmpty) {
+        // 2. Validate token with FastAPI (optional - could skip for faster startup)
+        // For now, we'll assume token is valid and fetch user data
+        final userData = await _secureStorage.read(key: 'user_data');
+        
+        if (userData != null) {
+          // Parse stored user data
+          // In production, you should validate the token with your backend
+          final Map<String, dynamic> user = {
+            'is_admin': userData.contains('"is_admin":true'),
+            'user_type': 'Buyer', // Default, parse from actual data
+          };
+          
+          setState(() {
+            _currentUser = user;
+            _initialRoute = user['is_admin'] == true ? '/admin/dashboard' : '/home';
+            _isLoading = false;
+          });
+          debugPrint('✅ User authenticated, route: ${_initialRoute}');
+          return;
+        }
+      }
+      
+      // No valid token/session found
+      debugPrint('❌ No auth token found, route: /');
+      setState(() {
+        _initialRoute = '/';
+        _isLoading = false;
+      });
+      
+    } catch (e) {
+      debugPrint('❌ Error checking auth state: $e');
+      setState(() {
+        _initialRoute = '/';
+        _isLoading = false;
+      });
+    }
+  }
+
+  // ADD: Getter to access current user
+  Map<String, dynamic>? get currentUser => _currentUser;
+
+  // ADD: Method to update auth state after login
+  Future<void> updateAuthState(Map<String, dynamic> userData, String token) async {
+    // Store token securely
+    await _secureStorage.write(key: 'auth_token', value: token);
+    
+    // Store user data
+    await _secureStorage.write(
+      key: 'user_data', 
+      value: userData.toString()
+    );
+    
+    setState(() {
+      _currentUser = userData;
+    });
+  }
+  
+  // ADD: Method to logout
+  Future<void> logout() async {
+    await _secureStorage.delete(key: 'auth_token');
+    await _secureStorage.delete(key: 'user_data');
+    
+    setState(() {
+      _currentUser = null;
+    });
+    
+    // Navigate to landing page
+    if (mounted) {
+      Navigator.pushNamedAndRemoveUntil(
+        context,
+        '/',
+        (route) => false,
+      );
+    }
+  }
+
+  // ADD: Method to clear auth state without navigation
+  void clearAuthState() {
+    setState(() {
+      _currentUser = null;
+      _initialRoute = '/';
+    });
+  }
+
+  // Helper method to get user email
+  Future<String> _getUserEmail() async {
+    try {
+      // Check secure storage for user data
+      final userData = await _secureStorage.read(key: 'user_data');
+      if (userData != null && userData.contains('"email":')) {
+        // Parse email from stored data
+        // This is simplified - in reality, parse JSON properly
+        return 'user@example.com'; // Replace with actual parsing
+      }
+      return 'user@example.com';
+    } catch (e) {
+      print('Error getting user email: $e');
+      return 'user@example.com';
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_isLoading) {
+      return MaterialApp(
+        home: Scaffold(
+          backgroundColor: Colors.white,
+          body: Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                CircularProgressIndicator(),
+                SizedBox(height: 20),
+                Text(
+                  'Houserite',
+                  style: TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.blue,
+                  ),
+                ),
+                SizedBox(height: 10),
+                Text(
+                  'Loading...',
+                  style: TextStyle(
+                    fontSize: 16,
+                    color: Colors.grey[600],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return ChangeNotifierProvider(
+      create: (_) => ThemeProvider(),
+      child: Consumer<ThemeProvider>(
+        builder: (context, themeProvider, child) {
+          return MaterialApp(
+            title: "Houserite",
+            theme: ThemeData.light(),
+            darkTheme: ThemeData.dark(),
+            themeMode: themeProvider.themeMode,
+            initialRoute: _initialRoute ?? '/',
+            routes: {
+              '/': (context) => const LandingPage(),
+              '/login': (context) => LoginPage(
+                onLoginSuccess: (userData, token) {
+                  // Update auth state
+                  final appState = context.findAncestorStateOfType<HouseriteAppState>();
+                  if (appState != null) {
+                    appState.updateAuthState(userData, token);
+                  }
+                },
+              ),
+              '/termsOfService': (context) => const TermsOfServiceScreen(),
+              '/forgot-password': (context) => const ForgotPasswordPage(),
+              '/enter-code': (context) {
+                final args = ModalRoute.of(context)!.settings.arguments as Map<String, dynamic>;
+                return EnterCodeScreen(email: args['email']);
+              },
+              // ADD reset-password route
+              '/reset-password': (context) {
+                final args = ModalRoute.of(context)!.settings.arguments as Map<String, dynamic>;
+                return ResetPasswordScreen(email: args['email'], resetToken: args['resetToken'] ?? '');
+              },
+              '/privacyPolicy': (context) => const PrivacyPolicyScreen(),
+              '/careers': (context) => CareersScreen(),
+              '/careers2': (context) => InternshipScreen(),
+              '/signup': (context) => SignupPage(
+                // Pass callback for signup success
+                //onSignupSuccess: () {
+                  // Could auto-login or just show success
+                //},
+              ),
+              '/home': (context) => HomePage(
+                // Pass logout function
+                //onLogout: logout,
+                //userData: _currentUser,
+              ),
+              '/messages': (context) => const MessagesPage(),
+              '/about': (context) => const AboutPage(),
+              '/admin/dashboard': (context) => AdminDashboard(
+                //onLogout: logout,
+                //userData: _currentUser,
+              ),
+              '/admin/conversations': (context) => const AdminConversationsPage(),
+              '/admin/users': (context) => const AdminUsersPage(),
+              '/admin/properties': (context) => const AdminPropertiesPage(),
+              '/admin/analytics': (context) => const AdminAnalyticsPage(),
+              '/admin/settings': (context) => const AdminSettingsPage(),
+              '/admin/careers': (context) => const AdminCareersManagement(),
+            },
+            onGenerateRoute: (settings) {
+              if (settings.name == '/apartmentDetail') {
+                final args = settings.arguments as Map<String, dynamic>;
+                return MaterialPageRoute(
+                  builder: (context) => ApartmentDetailPage(
+                    imageUrls: List<String>.from(args['imageUrls'] ?? []),
+                    price: args['price'] ?? '',
+                    basePrice: args['basePrice'] ?? args['price'] ?? '',
+                    houseriteCharges: args['houseriteCharges'] ?? '0',
+                    description: args['description'] ?? '',
+                    location: args['location'] ?? '',
+                    title: args['title'] ?? '',
+                    propertyId: args['propertyId'] ?? '',
+                    amenities: (args['amenities'] as List<dynamic>?)?.cast<String>() ?? [],
+                    size: args['size'] ?? 0,
+                    bedrooms: args['bedrooms'] ?? 0,
+                    bathrooms: args['bathrooms'] ?? 0,
+                    propertyType: args['propertyType'] ?? 'Property',
+                    viewsCount: (args['viewsCount'] as int?) ?? 0,
+                  ),
+                );
+              } else if (settings.name == '/saved') {
+                final args = settings.arguments as Map<String, dynamic>? ?? {};
+                return MaterialPageRoute(
+                  builder: (context) => SavedPage(
+                    favorites: args['favorites'] ?? {},
+                  ),
+                );
+              } else if (settings.name == '/checkout') {
+                final args = settings.arguments as Map<String, dynamic>;
+                return MaterialPageRoute(
+                  builder: (context) => FutureBuilder<String>(
+                    future: _getUserEmail(),
+                    builder: (context, snapshot) {
+                      if (snapshot.connectionState == ConnectionState.waiting) {
+                        return Scaffold(
+                          body: Center(child: CircularProgressIndicator()),
+                        );
+                      }
+                      return CheckoutPage(
+                        propertyImage: args['propertyImage'],
+                        propertyTitle: args['propertyTitle'],
+                        propertyPrice: args['propertyPrice'],
+                        propertyLocation: args['propertyLocation'],
+                        propertyId: args['propertyId'],
+                      );
+                    },
+                  ),
+                );
+              }
+              return null;
+            },
+          );
+        },
+      ),
+    );
+  }
+}

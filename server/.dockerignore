@@ -1,0 +1,15 @@
+venv/
+__pycache__/
+*.pyc
+.env
+.env.local
+.DS_Store
+.git/
+.gitignore
+uploads/
+*.db
+*.sqlite
+.pytest_cache/
+.mypy_cache/
+*.egg-info/
+.bfg-report/

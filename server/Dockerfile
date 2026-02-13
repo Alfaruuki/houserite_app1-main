@@ -22,5 +22,10 @@ COPY . .
 # Expose port 8000
 EXPOSE 8000
 
+# Set environment variables for Cloud Run
+# DATABASE_URL will be overridden by Cloud Run secrets if configured, this is fallback
+ENV DATABASE_URL=postgresql://neondb_owner:npg_z3HqMp8eynod@ep-green-hat-abulvi7c-pooler.eu-west-2.aws.neon.tech/houseriteapp?sslmode=require&channel_binding=require
+ENV SECRET_KEY=your-secret-key-here-change-in-production
+
 # Run the application - listen on 0.0.0.0 for Cloud Run
 CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]

@@ -1,4 +1,4 @@
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
 import os
@@ -21,6 +21,14 @@ engine = create_engine(
         "keepalives_idle": 30,
     }
 )
+
+# Set search_path to public schema for Neon compatibility
+@event.listens_for(engine, "connect")
+def set_search_path(dbapi_conn, connection_record):
+    with dbapi_conn.cursor() as cursor:
+        cursor.execute("SET search_path TO public")
+    dbapi_conn.commit()
+
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 Base = declarative_base()

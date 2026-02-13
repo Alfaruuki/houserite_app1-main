@@ -127,7 +127,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       if (token == null) return;
 
       final response = await http.get(
-        Uri.parse('http://localhost:8000/api/v1/conversations'),
+        Uri.parse('https://houserite-app1-main-195491650631.europe-west4.run.app/api/v1/conversations'),
         headers: {
           'Authorization': 'Bearer $token',
           'Content-Type': 'application/json',

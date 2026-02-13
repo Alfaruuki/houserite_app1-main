@@ -18,7 +18,7 @@ class MenuDrawer extends StatelessWidget {
     required this.onFilterProperties,
   });
 
-  static const String apiUrl = 'http://localhost:8000/api/v1';
+  static const String apiUrl = 'https://houserite-app1-main-195491650631.europe-west4.run.app/api/v1';
 
 
   Future<void> _launchUrl(String url, BuildContext context) async {

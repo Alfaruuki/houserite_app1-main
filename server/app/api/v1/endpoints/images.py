@@ -15,6 +15,9 @@ UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 ALLOWED_EXTENSIONS = {'.jpg', '.jpeg', '.png', '.gif', '.webp'}
 MAX_FILE_SIZE = 5 * 1024 * 1024  # 5MB
 
+# Get API base URL from environment or use Cloud Run detection
+API_BASE_URL = os.getenv("API_BASE_URL", "https://houserite-app1-main-195491650631.europe-west4.run.app")
+
 
 @router.post("/upload")
 async def upload_image(file: UploadFile = File(...), request: Request = None):
@@ -49,11 +52,18 @@ async def upload_image(file: UploadFile = File(...), request: Request = None):
             f.write(content)
         
         # Build full URL for the image
-        # Get base URL from request if available, fallback to localhost
-        if request:
+        # Priority: Environment variable > Request headers > Fallback
+        if "x-forwarded-host" in request.headers if request else False:
+            # Cloud Run or behind reverse proxy
+            scheme = request.headers.get("x-forwarded-proto", "https")
+            host = request.headers.get("x-forwarded-host")
+            base_url = f"{scheme}://{host}"
+        elif request:
+            # Regular request
             base_url = f"{request.url.scheme}://{request.url.netloc}"
         else:
-            base_url = "http://localhost:8000"
+            # Fallback to environment variable
+            base_url = API_BASE_URL
         
         image_url = f"{base_url}/api/v1/images/serve/{new_filename}"
         

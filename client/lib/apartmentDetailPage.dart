@@ -28,6 +28,8 @@ class ApartmentDetailPage extends StatefulWidget {
   final int bedrooms; // Add this
   final int bathrooms; // Add this
   final String propertyType; // Add this
+  
+  static const String apiUrl = 'https://houserite-app1-main-195491650631.europe-west4.run.app/api/v1';
   final int viewsCount; // ADD THIS - view count parameter
 
   const ApartmentDetailPage({

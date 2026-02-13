@@ -3,13 +3,12 @@ import 'package:http/http.dart' as http;
 import 'package:flutter/material.dart';
 
 class ApiService {
-  // Local development
-  static const String baseUrl = 'http://localhost:8000'; // For web and iOS simulator
-  // static const String baseUrl = 'http://10.0.2.2:8000'; // For Android emulator
-  // static const String baseUrl = 'http://your-server-ip:8000'; // For real device
+  // Production Cloud Run URL
+  static const String baseUrl = 'https://houserite-app1-main-195491650631.europe-west4.run.app';
   
-  // Production Cloud Run URL (when deploying)
-  // static const String baseUrl = 'https://houserite-api-871685173149.us-central1.run.app';
+  // Local development (uncomment to test locally)
+  // static const String baseUrl = 'http://localhost:8000'; // For web and iOS simulator
+  // static const String baseUrl = 'http://10.0.2.2:8000'; // For Android emulator
   
   static Future<Map<String, String>> getHeaders({String? token}) async {
     Map<String, String> headers = {

@@ -25,21 +25,27 @@ def update_urls():
         # Set search_path to public schema
         cursor.execute("SET search_path TO public")
         
-        # Update properties table image_urls
-        print("Updating properties table...")
-        cursor.execute(f"""
-            UPDATE properties 
-            SET image_urls = array_agg(
-                REPLACE(url, '{OLD_URL_PREFIX}', '{NEW_URL_PREFIX}')
-            )
-            FROM (
-                SELECT id, UNNEST(image_urls) as url FROM properties
-            ) AS subquery
-            WHERE properties.id = subquery.id
-        """)
+        # Get all properties with image URLs
+        print("Fetching properties with image URLs...")
+        cursor.execute("SELECT id, image_urls FROM properties WHERE image_urls IS NOT NULL")
+        properties = cursor.fetchall()
         
-        rows_updated = cursor.rowcount
-        print(f"✅ Updated {rows_updated} properties")
+        updated_count = 0
+        for prop_id, image_urls in properties:
+            if image_urls and isinstance(image_urls, list):
+                # Update URLs using Python string replacement
+                updated_urls = [url.replace(OLD_URL_PREFIX, NEW_URL_PREFIX) if isinstance(url, str) else url for url in image_urls]
+                
+                # Check if any URLs changed
+                if updated_urls != image_urls:
+                    cursor.execute(
+                        "UPDATE properties SET image_urls = %s WHERE id = %s",
+                        (updated_urls, prop_id)
+                    )
+                    updated_count += 1
+                    print(f"  ✓ Updated property {prop_id}")
+        
+        print(f"✅ Updated {updated_count} properties")
         
         # Commit changes
         conn.commit()

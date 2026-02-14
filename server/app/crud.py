@@ -9,10 +9,14 @@ from . import models, schemas
 def create_property(db: Session, property: schemas.PropertyCreate, user_id: UUID):
     """Create a new property"""
     total_price = property.price
-    if property.houserite_charges:
-        total_price += property.houserite_charges
-    if property.service_charge_percentage:
+    
+    # Only add service_charge_percentage to total_price
+    # Don't add houserite_charges if service_charge_percentage is provided (to avoid double-counting)
+    if property.service_charge_percentage and property.service_charge_percentage > 0:
         total_price += (property.price * property.service_charge_percentage / 100)
+    elif property.houserite_charges and property.houserite_charges > 0:
+        # Only use houserite_charges if service_charge_percentage is not provided
+        total_price += property.houserite_charges
     
     db_property = models.Property(
         user_id=user_id,

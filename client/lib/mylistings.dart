@@ -275,7 +275,7 @@ class _MyListingsPageState extends State<MyListingsPage> {
         bathrooms: int.tryParse(_bathroomsController.text),
         amenities: selectedFacilities,
         imageUrls: imageUrls,
-        houseriteCharges: houseriteCharges,
+        houseriteCharges: 0,  // Don't send houserite_charges separately - will be calculated from service_charge_percentage
         serviceChargePercentage: serviceChargePercentage,
         token: token,
       );

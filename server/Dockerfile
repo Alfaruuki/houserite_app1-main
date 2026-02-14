@@ -29,7 +29,7 @@ ENV SECRET_KEY=your-secret-key-here-change-in-production
 ENV SMTP_SERVER=smtp.gmail.com
 ENV SMTP_PORT=587
 ENV SMTP_USERNAME=umarpharuki1@gmail.com
-ENV SMTP_PASSWORD=zpfs skut zfmk mdzs
+ENV SMTP_PASSWORD="zpfs skut zfmk mdzs"
 
 # Run the application - listen on 0.0.0.0 for Cloud Run
 CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]

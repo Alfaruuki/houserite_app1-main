@@ -104,6 +104,23 @@ class ApiService {
       throw Exception('Network error: $e');
     }
   }
+
+  // RESEND SIGNUP OTP
+  static Future<Map<String, dynamic>> resendSignupOtp({
+    required String email,
+  }) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/api/v1/auth/resend-signup-otp'),
+        headers: await getHeaders(),
+        body: jsonEncode({'email': email}),
+      );
+      
+      return _handleResponse(response);
+    } catch (e) {
+      throw Exception('Network error: $e');
+    }
+  }
   
   // COMPLETE SIGNUP VERIFICATION
   static Future<Map<String, dynamic>> completeSignupVerification({

@@ -26,8 +26,8 @@ class _ResendVerificationPageState extends State<ResendVerificationPage> {
     });
 
     try {
-      // Request OTP resend
-      await ApiService.forgotPassword(
+      // Request signup OTP resend
+      await ApiService.resendSignupOtp(
         email: _emailController.text.trim(),
       );
 

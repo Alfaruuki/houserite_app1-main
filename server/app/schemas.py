@@ -57,6 +57,9 @@ class VerifyOTPRequest(BaseModel):
     email: EmailStr
     otp_code: str = Field(..., min_length=6, max_length=6)
 
+class ResendOTPRequest(BaseModel):
+    email: EmailStr
+
 class CompleteSignupVerificationRequest(BaseModel):
     verification_token: str = Field(..., min_length=1)
 

@@ -119,6 +119,83 @@ Houserite Team
     
     return db_user
 
+# 1.1️⃣ RESEND SIGNUP OTP
+@router.post("/resend-signup-otp")
+async def resend_signup_otp(request: schemas.ResendOTPRequest, db: Session = Depends(get_db)):
+    """Resend signup OTP to email"""
+    from datetime import datetime
+    
+    # Find user by email
+    user = db.query(models.User).filter(models.User.email == request.email).first()
+    
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="User not found"
+        )
+    
+    # If user is already verified, no need to send OTP
+    if user.email_verified:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Email is already verified"
+        )
+    
+    # Generate new OTP for email verification
+    otp_code = generate_otp()
+    user.otp_code = otp_code
+    user.otp_created_at = datetime.utcnow()
+    db.commit()
+    db.refresh(user)
+    
+    # Send OTP via email
+    def send_signup_otp_email(to_email: str, first_name: str, otp: str):
+        smtp_user = os.getenv("SMTP_USERNAME")
+        smtp_pass = os.getenv("SMTP_PASSWORD")
+        smtp_server = os.getenv("SMTP_SERVER", "smtp.gmail.com")
+        smtp_port = int(os.getenv("SMTP_PORT", "587"))
+        
+        if not smtp_user or not smtp_pass:
+            print("SMTP not configured; skipping email send")
+            return
+        
+        try:
+            msg = EmailMessage()
+            msg["Subject"] = "Verify your Houserite Account"
+            msg["From"] = smtp_user
+            msg["To"] = to_email
+            
+            email_body = f"""
+Hello {first_name},
+
+Your email verification code is: {otp}
+
+This code will expire in 10 minutes.
+
+Please enter this code in the app to verify your email and complete your registration.
+
+If you didn't request this code, please ignore this email.
+
+Best regards,
+Houserite Team
+            """
+            
+            msg.set_content(email_body)
+            
+            with smtplib.SMTP(smtp_server, smtp_port) as server:
+                server.starttls()
+                server.login(smtp_user, smtp_pass)
+                server.send_message(msg)
+            
+            print(f"Signup verification email resent to {to_email}")
+        except Exception as e:
+            print(f"Error sending signup verification email: {e}")
+    
+    send_signup_otp_email(user.email, user.first_name, otp_code)
+    print(f"Resend signup OTP for {user.email}: {otp_code}")
+    
+    return {"message": "Verification code sent to your email"}
+
 # 1.5️⃣ VERIFY SIGNUP OTP
 @router.post("/verify-signup-otp")
 async def verify_signup_otp(request: schemas.VerifyOTPRequest, db: Session = Depends(get_db)):

@@ -351,7 +351,7 @@ class _LoginPageState extends State<LoginPage> {
                       },
                       child: const Text(
                         'Verify account?',
-                        style: TextStyle(color: Colors.orange),
+                        style: TextStyle(color: Colors.blue),
                       ),
                     ),
                   ),

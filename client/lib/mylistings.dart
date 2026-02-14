@@ -307,12 +307,12 @@ class _MyListingsPageState extends State<MyListingsPage> {
   double _getServiceChargePercentage() {
     switch (_listingType) {
       case 'Rental':
-        return 0.10;
+        return 10.0;  // 10% as actual percentage, not decimal
       case 'Sale':
       case 'Pre Sale':
-        return 0.05;
+        return 5.0;  // 5% as actual percentage, not decimal
       default:
-        return 0.05;
+        return 5.0;
     }
   }
 

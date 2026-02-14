@@ -11,6 +11,7 @@ def create_property(db: Session, property: schemas.PropertyCreate, user_id: UUID
     total_price = property.price
     
     # Only add service_charge_percentage to total_price
+    # service_charge_percentage is already in percentage format (e.g., 10 for 10%, not 0.10)
     # Don't add houserite_charges if service_charge_percentage is provided (to avoid double-counting)
     if property.service_charge_percentage and property.service_charge_percentage > 0:
         total_price += (property.price * property.service_charge_percentage / 100)

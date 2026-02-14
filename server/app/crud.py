@@ -142,10 +142,13 @@ def update_property(db: Session, property_id: UUID, property_update: schemas.Pro
         service_charge_percentage = update_data.get("service_charge_percentage", db_property.service_charge_percentage)
         
         total_price = price
-        if houserite_charges:
-            total_price += houserite_charges
-        if service_charge_percentage:
+        # Only add service_charge_percentage to total_price
+        # Don't add houserite_charges if service_charge_percentage is provided (to avoid double-counting)
+        if service_charge_percentage and service_charge_percentage > 0:
             total_price += (price * service_charge_percentage / 100)
+        elif houserite_charges and houserite_charges > 0:
+            # Only use houserite_charges if service_charge_percentage is not provided
+            total_price += houserite_charges
         
         update_data["total_price"] = total_price
     

@@ -31,15 +31,22 @@ async def get_current_user(token: str = Depends(oauth2_scheme), db: Session = De
     )
     
     try:
+        print(f"DEBUG: Attempting to decode token: {token[:20]}...")
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        print(f"DEBUG: Token decoded successfully. Payload: {payload}")
         user_id: str = payload.get("sub")
         if user_id is None:
+            print("DEBUG: No 'sub' in token payload")
             raise credentials_exception
-    except JWTError:
+    except JWTError as e:
+        print(f"DEBUG: JWTError - {str(e)}")
         raise credentials_exception
     
     user = db.query(models.User).filter(models.User.id == user_id).first()
+    print(f"DEBUG: User lookup - Found: {user is not None}, Active: {user.is_active if user else 'N/A'}")
+    
     if user is None or not user.is_active:
+        print(f"DEBUG: User validation failed - User is None: {user is None}, is_active: {user.is_active if user else 'N/A'}")
         raise credentials_exception
     
     return user

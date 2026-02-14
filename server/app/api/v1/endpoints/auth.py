@@ -48,6 +48,7 @@ async def signup(user_data: schemas.UserCreate, db: Session = Depends(get_db)):
         date_of_birth=user_data.date_of_birth,
         user_type=user_data.user_type,
         is_admin=False,  # Default
+        is_active=True,  # Explicitly set to active
         email_verified=False
     )
     

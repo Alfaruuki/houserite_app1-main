@@ -7,6 +7,7 @@ from fastapi import Depends, HTTPException, status, Header
 from ...database import get_db
 from sqlalchemy.orm import Session
 from ... import models
+from ...auth import SECRET_KEY, ALGORITHM, ACCESS_TOKEN_EXPIRE_MINUTES
 import os
 from dotenv import load_dotenv
 
@@ -16,10 +17,10 @@ load_dotenv()
 pwd_context = CryptContext(schemes=["pbkdf2_sha256"], deprecated="auto")
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="api/v1/auth/login")
 
-# Configuration
-SECRET_KEY = os.getenv("SECRET_KEY")
-ALGORITHM = os.getenv("ALGORITHM", "HS256")
-ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "30"))
+print(f"DEBUG: SECRET_KEY loaded from auth.py: {SECRET_KEY is not None}")
+print(f"DEBUG: SECRET_KEY value: {SECRET_KEY}")
+print(f"DEBUG: ALGORITHM: {ALGORITHM}")
+print(f"DEBUG: ACCESS_TOKEN_EXPIRE_MINUTES: {ACCESS_TOKEN_EXPIRE_MINUTES}")
 
 
 # Dependency to get current user

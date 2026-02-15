@@ -73,9 +73,6 @@ class _ApartmentDetailPageState extends State<ApartmentDetailPage> {
     _convertAddressToLatLng();
     _incrementPropertyViews(); // ADD THIS - increment views when page loads
     print("Received image URLs: ${widget.imageUrls}");
-    print("DEBUG: Received price: ${widget.price}");
-    print("DEBUG: Received basePrice: ${widget.basePrice}");
-    print("DEBUG: Received houseriteCharges: ${widget.houseriteCharges}");
   }
 
   String _formatPrice(String price) {

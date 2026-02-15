@@ -9,6 +9,7 @@ import 'package:houseriteapp/Service/api_service.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:houseriteapp/Service/api_service.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:intl/intl.dart';
 
 class CheckoutPage extends StatefulWidget {
   final String propertyImage;
@@ -47,6 +48,16 @@ class _CheckoutPageState extends State<CheckoutPage> {
 
   // TODO: Migrate to FastAPI - get user data from ApiService
   // final supabase = Supabase.instance.client;
+
+  String _formatPrice(String price) {
+    try {
+      final cleanPrice = price.replaceAll(RegExp(r'[^0-9]'), '');
+      final numValue = double.tryParse(cleanPrice) ?? 0;
+      return '₦${NumberFormat('#,##0').format(numValue)}';
+    } catch (e) {
+      return price;
+    }
+  }
 
   @override
   void initState() {
@@ -239,7 +250,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
               _buildInvoiceDetailRow('Account Name:', accountName, theme),
               _buildInvoiceDetailRow('Account Number:', accountNumber, theme),
               _buildInvoiceDetailRow('Reference:', widget.propertyId, theme),
-              _buildInvoiceDetailRow('Amount:', widget.propertyPrice, theme),
+              _buildInvoiceDetailRow('Amount:', _formatPrice(widget.propertyPrice), theme),
               SizedBox(height: 16),
               Container(
                 padding: EdgeInsets.all(12),
@@ -315,7 +326,7 @@ Bank: $bankName
 Account Name: $accountName
 Account Number: $accountNumber
 Reference: ${widget.propertyId}
-Amount: ${widget.propertyPrice}
+Amount: ${_formatPrice(widget.propertyPrice)}
 ''';
 
     await Clipboard.setData(ClipboardData(text: text));
@@ -422,7 +433,7 @@ Amount: ${widget.propertyPrice}
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          widget.propertyPrice,
+                          _formatPrice(widget.propertyPrice),
                           style: TextStyle(
                             color: theme.colorScheme.primary,
                             fontWeight: FontWeight.bold,
@@ -660,6 +671,7 @@ Amount: ${widget.propertyPrice}
                 _buildBankDetailRow('Account Number', accountNumber, theme),
                 _buildBankDetailRow('Account Name', accountName, theme),
                 _buildBankDetailRow('Reference', widget.propertyId, theme, isReference: true),
+                _buildBankDetailRow('Amount', _formatPrice(widget.propertyPrice), theme),
                 if (additionalInfo != null && additionalInfo.isNotEmpty) ...[
                   const SizedBox(height: 16),
                   Container(

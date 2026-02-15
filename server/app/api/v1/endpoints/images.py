@@ -1,32 +1,35 @@
 from fastapi import APIRouter, UploadFile, File, HTTPException, Request
-from fastapi.responses import StreamingResponse
+from fastapi.responses import StreamingResponse, FileResponse
 import os
 import uuid
 from pathlib import Path
 from datetime import datetime
 from io import BytesIO
-from google.cloud import storage
+import httpx
 
 router = APIRouter(prefix="/images", tags=["images"])
 
-# Cloud Storage setup
+# Cloud Storage setup (optional)
 try:
+    from google.cloud import storage
     storage_client = storage.Client()
     BUCKET_NAME = os.getenv("GCS_BUCKET_NAME", "houserite-property-images")
     bucket = storage_client.bucket(BUCKET_NAME)
     USE_CLOUD_STORAGE = True
+    print("✅ Cloud Storage is available")
 except Exception as e:
-    print(f"⚠️  Cloud Storage initialization failed: {e}")
-    print("⚠️  Falling back to local storage")
+    print(f"⚠️  Cloud Storage not available: {e}")
     USE_CLOUD_STORAGE = False
-    UPLOAD_DIR = Path("uploads/property_images")
-    UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+
+# Local fallback
+UPLOAD_DIR = Path("uploads/property_images")
+UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 # Allowed file extensions
 ALLOWED_EXTENSIONS = {'.jpg', '.jpeg', '.png', '.gif', '.webp'}
 MAX_FILE_SIZE = 5 * 1024 * 1024  # 5MB
 
-# Get API base URL from environment or use Cloud Run detection
+# Get API base URL
 API_BASE_URL = os.getenv("API_BASE_URL", "https://houserite-app1-main-195491650631.europe-west4.run.app")
 
 
@@ -58,19 +61,39 @@ async def upload_image(file: UploadFile = File(...), request: Request = None):
         new_filename = f"{timestamp}_{unique_id}{file_ext}"
         
         if USE_CLOUD_STORAGE:
-            # Upload to Google Cloud Storage
-            blob = bucket.blob(f"property_images/{new_filename}")
-            blob.upload_from_string(content, content_type=file.content_type)
-            blob.make_public()
-            image_url = blob.public_url
-            print(f"✅ Image uploaded to GCS: {new_filename}")
+            try:
+                # Upload to Google Cloud Storage
+                blob = bucket.blob(f"property_images/{new_filename}")
+                blob.upload_from_string(content, content_type=file.content_type or "image/jpeg")
+                blob.make_public()
+                image_url = blob.public_url
+                print(f"✅ Image uploaded to GCS: {new_filename}")
+            except Exception as gcs_error:
+                print(f"⚠️  GCS upload failed, falling back to local: {gcs_error}")
+                # Fallback to local storage
+                file_path = UPLOAD_DIR / new_filename
+                with open(file_path, "wb") as f:
+                    f.write(content)
+                
+                # Build URL
+                if "x-forwarded-host" in request.headers if request else False:
+                    scheme = request.headers.get("x-forwarded-proto", "https")
+                    host = request.headers.get("x-forwarded-host")
+                    base_url = f"{scheme}://{host}"
+                elif request:
+                    base_url = f"{request.url.scheme}://{request.url.netloc}"
+                else:
+                    base_url = API_BASE_URL
+                
+                image_url = f"{base_url}/api/v1/images/serve/{new_filename}"
+                print(f"✅ Image saved to local storage: {new_filename}")
         else:
-            # Save to local filesystem (fallback)
+            # Save to local filesystem
             file_path = UPLOAD_DIR / new_filename
             with open(file_path, "wb") as f:
                 f.write(content)
             
-            # Build full URL for the image
+            # Build URL
             if "x-forwarded-host" in request.headers if request else False:
                 scheme = request.headers.get("x-forwarded-proto", "https")
                 host = request.headers.get("x-forwarded-host")
@@ -81,7 +104,7 @@ async def upload_image(file: UploadFile = File(...), request: Request = None):
                 base_url = API_BASE_URL
             
             image_url = f"{base_url}/api/v1/images/serve/{new_filename}"
-            print(f"✅ Image uploaded to local storage: {new_filename}")
+            print(f"✅ Image saved to local storage: {new_filename}")
         
         print(f"📸 Image URL: {image_url}")
         return {"url": image_url, "filename": new_filename}
@@ -97,25 +120,38 @@ async def upload_image(file: UploadFile = File(...), request: Request = None):
 async def serve_image(filename: str):
     """Serve an uploaded image"""
     try:
-        # Security: validate filename to prevent directory traversal
+        # Security: validate filename
         if ".." in filename or "/" in filename:
             raise HTTPException(status_code=400, detail="Invalid filename")
         
         if USE_CLOUD_STORAGE:
-            # Serve from Cloud Storage
-            blob = bucket.blob(f"property_images/{filename}")
-            if not blob.exists():
+            try:
+                # Try to serve from Cloud Storage
+                blob = bucket.blob(f"property_images/{filename}")
+                if not blob.exists():
+                    raise HTTPException(status_code=404, detail="Image not found in Cloud Storage")
+                
+                image_data = blob.download_as_bytes()
+                return StreamingResponse(
+                    BytesIO(image_data),
+                    media_type="image/jpeg",
+                    headers={"Cache-Control": "public, max-age=86400"}
+                )
+            except HTTPException:
+                raise
+            except Exception as gcs_error:
+                print(f"⚠️  GCS serve failed: {gcs_error}, falling back to local storage")
+                # Fallback to local if GCS fails
+                file_path = UPLOAD_DIR / filename
+                if file_path.exists():
+                    return FileResponse(
+                        file_path,
+                        media_type="image/jpeg",
+                        headers={"Cache-Control": "public, max-age=86400"}
+                    )
                 raise HTTPException(status_code=404, detail="Image not found")
-            
-            image_data = blob.download_as_bytes()
-            return StreamingResponse(
-                BytesIO(image_data),
-                media_type="image/jpeg",
-                headers={"Cache-Control": "public, max-age=86400"}
-            )
         else:
             # Serve from local filesystem
-            from fastapi.responses import FileResponse
             file_path = UPLOAD_DIR / filename
             if not file_path.exists():
                 raise HTTPException(status_code=404, detail="Image not found")
@@ -142,9 +178,18 @@ async def delete_image(filename: str):
             raise HTTPException(status_code=400, detail="Invalid filename")
         
         if USE_CLOUD_STORAGE:
-            blob = bucket.blob(f"property_images/{filename}")
-            blob.delete()
-            return {"message": "Image deleted successfully"}
+            try:
+                blob = bucket.blob(f"property_images/{filename}")
+                blob.delete()
+                return {"message": "Image deleted successfully"}
+            except Exception as gcs_error:
+                print(f"⚠️  GCS delete failed: {gcs_error}, trying local storage")
+                # Fallback to local
+                file_path = UPLOAD_DIR / filename
+                if file_path.exists():
+                    file_path.unlink()
+                    return {"message": "Image deleted successfully"}
+                raise HTTPException(status_code=404, detail="Image not found")
         else:
             file_path = UPLOAD_DIR / filename
             if file_path.exists():

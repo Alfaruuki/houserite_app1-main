@@ -19,6 +19,12 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Copy application code
 COPY . .
 
+# Make startup script executable
+RUN chmod +x /app/start.sh
+
+# Create necessary directories for uploads and ensure they're writable
+RUN mkdir -p /app/uploads/property_images && chmod -R 777 /app/uploads
+
 # Expose port 8000
 EXPOSE 8000
 
@@ -32,6 +38,7 @@ ENV SMTP_USERNAME=umarpharuki1@gmail.com
 ENV SMTP_PASSWORD="zpfs skut zfmk mdzs"
 ENV GCS_BUCKET_NAME=houserite-property-images
 ENV GOOGLE_APPLICATION_CREDENTIALS=/app/firebase-adminsdk.json
+ENV PYTHONUNBUFFERED=1
 
 # Run the application - listen on 0.0.0.0 for Cloud Run
-CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
+CMD ["/app/start.sh"]

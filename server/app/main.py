@@ -11,15 +11,10 @@ import logging
 
 logger = logging.getLogger(__name__)
 
-# Create database tables with error handling
-try:
-    models.Base.metadata.create_all(bind=engine)
-    logger.info("Database tables created successfully")
-except Exception as e:
-    logger.error(f"Failed to create database tables: {e}")
-    # Don't crash the app if table creation fails - they might already exist
-
 app = FastAPI(title="Houserite API", version="1.0.0")
+
+# Flag to track if tables have been created
+_tables_created = False
 
 # CORS middleware - MUST be added before routes (for Flutter web app)
 app.add_middleware(
@@ -29,6 +24,20 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+@app.on_event("startup")
+async def startup_event():
+    """Initialize database tables on first startup"""
+    global _tables_created
+    if not _tables_created:
+        try:
+            models.Base.metadata.create_all(bind=engine)
+            _tables_created = True
+            logger.info("Database tables created successfully")
+        except Exception as e:
+            logger.error(f"Failed to create database tables on startup: {e}")
+            # Log but don't crash - tables might already exist or connection might be transient
+            # App will continue and retry on next startup event
 
 # Include routers
 app.include_router(auth.router, prefix="/api/v1/auth", tags=["Authentication"])

@@ -29,8 +29,8 @@ RUN mkdir -p /app/uploads/property_images && chmod -R 777 /app/uploads
 EXPOSE 8000
 
 # Set environment variables for Cloud Run
-# DATABASE_URL for Railway PostgreSQL
-ENV DATABASE_URL=postgresql://postgres:omBKDXocrTxnnttLvuCHEYEggxASNRiWW@postgres.railway.internal:5432/railway
+# DATABASE_URL for Railway PostgreSQL (using public URL)
+ENV DATABASE_URL=postgresql://postgres:omBKDXocrTxnnttLvuCHEYEggxASNRiWW@tramway.proxy.rlwy.net:29249/railway
 ENV SECRET_KEY=your-secret-key-here-change-in-production
 ENV SMTP_SERVER=smtp.gmail.com
 ENV SMTP_PORT=587

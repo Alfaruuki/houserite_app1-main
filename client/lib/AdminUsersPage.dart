@@ -21,7 +21,7 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
   List<Map<String, dynamic>> _users = [];
   List<Map<String, dynamic>> _filteredUsers = [];
   
-  static const String apiUrl = 'https://houserite-app1-main-195491650631.europe-west4.run.app/api/v1';
+  static const String apiUrl = 'https://houseriteapp-main-backend-production.up.railway.app/api/v1';
 
   @override
   void initState() {

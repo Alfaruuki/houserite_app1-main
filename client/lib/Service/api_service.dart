@@ -3,8 +3,8 @@ import 'package:http/http.dart' as http;
 import 'package:flutter/material.dart';
 
 class ApiService {
-  // Production Cloud Run URL
-  static const String baseUrl = 'https://houserite-app1-main-195491650631.europe-west4.run.app';
+  // Production Railway URL
+  static const String baseUrl = 'https://houseriteapp-main-backend-production.up.railway.app';
   
   // Local development (uncomment to test locally)
   // static const String baseUrl = 'http://localhost:8000'; // For web and iOS simulator

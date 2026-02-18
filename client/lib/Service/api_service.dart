@@ -90,10 +90,14 @@ class ApiService {
     if (token != null) {
       headers['Authorization'] = 'Bearer $token';
     } else {
-      // Try to get and refresh token automatically
-      final accessToken = await _refreshTokenIfNeeded();
-      if (accessToken != null) {
-        headers['Authorization'] = 'Bearer $accessToken';
+      // Only try to refresh if a token exists
+      final existingToken = await _getAccessToken();
+      if (existingToken != null) {
+        // Try to get and refresh token automatically
+        final accessToken = await _refreshTokenIfNeeded();
+        if (accessToken != null) {
+          headers['Authorization'] = 'Bearer $accessToken';
+        }
       }
     }
     

@@ -4,7 +4,6 @@
 import os
 import sys
 from datetime import datetime, date
-from sqlalchemy import text
 
 # Add the app directory to the path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -18,29 +17,6 @@ try:
     print("📦 Creating database tables...")
     Base.metadata.create_all(bind=engine)
     print("✅ Database tables created/verified")
-    
-    # Add missing columns (migrations)
-    print("📝 Running migrations...")
-    with engine.connect() as connection:
-        try:
-            # Check if refresh_token column exists
-            check_query = text("""
-                SELECT column_name FROM information_schema.columns 
-                WHERE table_name='users' AND column_name='refresh_token'
-            """)
-            result = connection.execute(check_query)
-            if not result.fetchone():
-                # Add the column
-                alter_query = text("""
-                    ALTER TABLE users ADD COLUMN refresh_token VARCHAR(500) NULL
-                """)
-                connection.execute(alter_query)
-                connection.commit()
-                print("✅ Added refresh_token column to users table")
-            else:
-                print("✅ refresh_token column already exists")
-        except Exception as e:
-            print(f"⚠️  Migration notice: {e}")
     
     # Create session
     db = SessionLocal()

@@ -401,69 +401,13 @@ async def login(
         expires_delta=access_token_expires
     )
     
-    # Create refresh token
-    refresh_token_expires = timedelta(days=auth.REFRESH_TOKEN_EXPIRE_DAYS)
-    refresh_token = auth.create_refresh_token(
-        data={"sub": str(user.id)},
-        expires_delta=refresh_token_expires
-    )
-    
-    # Store refresh token in database
-    user.refresh_token = refresh_token
-    db.commit()
-    
     return {
         "access_token": access_token,
-        "refresh_token": refresh_token,
         "token_type": "bearer",
         "user_type": user.user_type,
         "is_admin": user.is_admin
     }
 
-
-# REFRESH TOKEN ENDPOINT
-@router.post("/refresh", response_model=schemas.Token)
-async def refresh_token(
-    request: schemas.RefreshTokenRequest,
-    db: Session = Depends(get_db)
-):
-    """Refresh an access token using a refresh token"""
-    try:
-        # Verify refresh token
-        payload = jwt.decode(request.refresh_token, auth.SECRET_KEY, algorithms=[auth.ALGORITHM])
-        user_id: str = payload.get("sub")
-        if user_id is None:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Invalid refresh token"
-            )
-    except JWTError:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid or expired refresh token"
-        )
-    
-    # Get user and verify refresh token matches
-    user = db.query(models.User).filter(models.User.id == user_id).first()
-    if not user or user.refresh_token != request.refresh_token:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid refresh token"
-        )
-    
-    # Create new access token
-    access_token_expires = timedelta(minutes=auth.ACCESS_TOKEN_EXPIRE_MINUTES)
-    new_access_token = auth.create_access_token(
-        data={"sub": str(user.id)},
-        expires_delta=access_token_expires
-    )
-    
-    return {
-        "access_token": new_access_token,
-        "token_type": "bearer",
-        "user_type": user.user_type,
-        "is_admin": user.is_admin
-    }
 
 # 3️⃣ FORGOT PASSWORD (Request OTP)
 @router.post("/forgot-password")

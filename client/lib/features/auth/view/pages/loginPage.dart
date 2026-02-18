@@ -93,7 +93,6 @@ class _LoginPageState extends State<LoginPage> {
       );
       
       final String token = response['access_token'];
-      final String? refreshToken = response['refresh_token'];
       final bool isAdmin = response['is_admin'] ?? false;
       final String userType = response['user_type'] ?? 'Buyer';
       
@@ -102,7 +101,6 @@ class _LoginPageState extends State<LoginPage> {
         'user_type': userType,
         'email': _emailController.text.trim(),
         'access_token': token,
-        'refresh_token': refreshToken,
       };
       
       if (widget.onLoginSuccess != null) {

@@ -27,9 +27,6 @@ class User(Base):
     otp_code = Column(String, nullable=True)  # Temporary OTP code
     otp_created_at = Column(DateTime, nullable=True)  # When OTP was generated
     
-    # Token management
-    refresh_token = Column(String, nullable=True)  # Refresh token for session extension
-    
     # FCM and Notification Preferences
     fcm_token = Column(String, nullable=True)  # Firebase Cloud Messaging token
     notifications_enabled = Column(Boolean, default=True)

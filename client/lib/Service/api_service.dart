@@ -12,24 +12,13 @@ class ApiService {
   // static const String baseUrl = 'http://10.0.2.2:8000'; // For Android emulator
   
   static final _secureStorage = FlutterSecureStorage();
-  static bool _isRefreshing = false;
   
   static Future<String?> _getAccessToken() async {
     return await _secureStorage.read(key: 'auth_token');
   }
   
-  static Future<String?> _getRefreshToken() async {
-    return await _secureStorage.read(key: 'refresh_token');
-  }
-  
   static Future<void> _saveAccessToken(String token) async {
     await _secureStorage.write(key: 'auth_token', value: token);
-  }
-  
-  // Refresh token if it's about to expire (checks if within 5 minutes of expiry)
-  static Future<String?> _refreshTokenIfNeeded() async {
-    // TODO: Implement token refresh - temporarily disabled for debugging
-    return await _getAccessToken();
   }
   
   static Future<Map<String, String>> getHeaders({String? token}) async {
@@ -98,27 +87,6 @@ class ApiService {
           'Content-Type': 'application/x-www-form-urlencoded',
         },
         body: 'username=$email&password=$password',
-      );
-      
-      return _handleResponse(response);
-    } catch (e) {
-      throw Exception('Network error: $e');
-    }
-  }
-
-  // REFRESH TOKEN
-  static Future<Map<String, dynamic>> refreshToken({
-    required String refreshToken,
-  }) async {
-    try {
-      final response = await http.post(
-        Uri.parse('$baseUrl/api/v1/auth/refresh'),
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: jsonEncode({
-          'refresh_token': refreshToken,
-        }),
       );
       
       return _handleResponse(response);

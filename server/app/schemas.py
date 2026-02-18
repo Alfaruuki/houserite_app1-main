@@ -41,14 +41,10 @@ class Token(BaseModel):
     token_type: str = "bearer"
     user_type: str
     is_admin: bool
-    refresh_token: Optional[str] = None
 
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str
-
-class RefreshTokenRequest(BaseModel):
-    refresh_token: str
 
 class ForgotPasswordRequest(BaseModel):
     email: EmailStr

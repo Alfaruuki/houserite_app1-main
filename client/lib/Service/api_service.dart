@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class ApiService {
   // Production Cloud Run URL
@@ -10,6 +11,77 @@ class ApiService {
   // static const String baseUrl = 'http://localhost:8000'; // For web and iOS simulator
   // static const String baseUrl = 'http://10.0.2.2:8000'; // For Android emulator
   
+  static const _secureStorage = FlutterSecureStorage();
+  static bool _isRefreshing = false;
+  
+  static Future<String?> _getAccessToken() async {
+    return await _secureStorage.read(key: 'auth_token');
+  }
+  
+  static Future<String?> _getRefreshToken() async {
+    return await _secureStorage.read(key: 'refresh_token');
+  }
+  
+  static Future<void> _saveAccessToken(String token) async {
+    await _secureStorage.write(key: 'auth_token', value: token);
+  }
+  
+  // Refresh token if it's about to expire (checks if within 5 minutes of expiry)
+  static Future<String?> _refreshTokenIfNeeded() async {
+    if (_isRefreshing) {
+      // Wait if already refreshing to avoid multiple simultaneous refresh calls
+      await Future.delayed(const Duration(milliseconds: 500));
+      return await _getAccessToken();
+    }
+    
+    try {
+      final token = await _getAccessToken();
+      if (token == null) return null;
+      
+      // Decode token to check expiry (JWT format: header.payload.signature)
+      final parts = token.split('.');
+      if (parts.length != 3) return token;
+      
+      // Decode payload
+      final payload = utf8.decode(base64Url.decode(base64Url.normalize(parts[1])));
+      final decodedToken = jsonDecode(payload);
+      final expiryTime = DateTime.fromMillisecondsSinceEpoch(decodedToken['exp'] * 1000);
+      
+      // If token expires within 5 minutes, refresh it
+      if (DateTime.now().add(const Duration(minutes: 5)).isAfter(expiryTime)) {
+        final refreshToken = await _getRefreshToken();
+        if (refreshToken == null) return token;
+        
+        _isRefreshing = true;
+        try {
+          final response = await http.post(
+            Uri.parse('$baseUrl/api/v1/auth/refresh'),
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: jsonEncode({
+              'refresh_token': refreshToken,
+            }),
+          );
+          
+          if (response.statusCode == 200) {
+            final data = jsonDecode(response.body);
+            final newToken = data['access_token'];
+            await _saveAccessToken(newToken);
+            return newToken;
+          }
+        } finally {
+          _isRefreshing = false;
+        }
+      }
+      
+      return token;
+    } catch (e) {
+      print('Error refreshing token: $e');
+      return await _getAccessToken();
+    }
+  }
+  
   static Future<Map<String, String>> getHeaders({String? token}) async {
     Map<String, String> headers = {
       'Content-Type': 'application/json',
@@ -17,6 +89,12 @@ class ApiService {
     
     if (token != null) {
       headers['Authorization'] = 'Bearer $token';
+    } else {
+      // Try to get and refresh token automatically
+      final accessToken = await _refreshTokenIfNeeded();
+      if (accessToken != null) {
+        headers['Authorization'] = 'Bearer $accessToken';
+      }
     }
     
     return headers;

@@ -36,7 +36,7 @@ class _ContactSupportPageState extends State<ContactSupportPage> {
   final _secureStorage = const FlutterSecureStorage();
   Timer? _pollTimer;
 
-  static const String apiUrl = 'https://houserite-app1-main-195491650631.europe-west4.run.app/api/v1';
+  static const String apiUrl = 'https://houseapp-871194659701.europe-west1.run.app/api/v1';
 
   @override
   void initState() {

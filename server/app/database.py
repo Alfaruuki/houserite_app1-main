@@ -10,6 +10,14 @@ load_dotenv(override=False)
 # Prefer environment variable, fall back to .env file
 SQLALCHEMY_DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://postgres:Awesomeen000@localhost:5433/houseriteapp")
 
+# Sanitize DATABASE_URL by stripping whitespace from the database name
+# This fixes issues where the environment variable might have trailing spaces
+# e.g., "postgresql://user:pass@host:port/railway " -> "postgresql://user:pass@host:port/railway"
+if SQLALCHEMY_DATABASE_URL:
+    parts = SQLALCHEMY_DATABASE_URL.rsplit('/', 1)
+    if len(parts) == 2:
+        SQLALCHEMY_DATABASE_URL = parts[0] + '/' + parts[1].strip()
+
 # Add pool pre-ping and other resilience settings
 engine = create_engine(
     SQLALCHEMY_DATABASE_URL,

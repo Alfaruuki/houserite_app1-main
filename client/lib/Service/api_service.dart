@@ -83,6 +83,27 @@ class ApiService {
       throw Exception('Network error: $e');
     }
   }
+
+  // REFRESH TOKEN
+  static Future<Map<String, dynamic>> refreshToken({
+    required String refreshToken,
+  }) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/api/v1/auth/refresh'),
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({
+          'refresh_token': refreshToken,
+        }),
+      );
+      
+      return _handleResponse(response);
+    } catch (e) {
+      throw Exception('Network error: $e');
+    }
+  }
   
   // VERIFY SIGNUP OTP
   static Future<Map<String, dynamic>> verifySignupOtp({

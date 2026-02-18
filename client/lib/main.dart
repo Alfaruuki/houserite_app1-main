@@ -136,9 +136,14 @@ class HouseriteAppState extends State<HouseriteApp> {
   Map<String, dynamic>? get currentUser => _currentUser;
 
   // ADD: Method to update auth state after login
-  Future<void> updateAuthState(Map<String, dynamic> userData, String token) async {
-    // Store token securely
+  Future<void> updateAuthState(Map<String, dynamic> userData, String token, {String? refreshToken}) async {
+    // Store access token securely
     await _secureStorage.write(key: 'auth_token', value: token);
+    
+    // Store refresh token if provided
+    if (refreshToken != null) {
+      await _secureStorage.write(key: 'refresh_token', value: refreshToken);
+    }
     
     // Store user data
     await _secureStorage.write(
@@ -154,6 +159,7 @@ class HouseriteAppState extends State<HouseriteApp> {
   // ADD: Method to logout
   Future<void> logout() async {
     await _secureStorage.delete(key: 'auth_token');
+    await _secureStorage.delete(key: 'refresh_token');
     await _secureStorage.delete(key: 'user_data');
     
     setState(() {
@@ -247,7 +253,8 @@ class HouseriteAppState extends State<HouseriteApp> {
                   // Update auth state
                   final appState = context.findAncestorStateOfType<HouseriteAppState>();
                   if (appState != null) {
-                    appState.updateAuthState(userData, token);
+                    final refreshToken = userData['refresh_token'] as String?;
+                    appState.updateAuthState(userData, token, refreshToken: refreshToken);
                   }
                 },
               ),

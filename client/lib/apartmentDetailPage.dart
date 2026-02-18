@@ -29,7 +29,6 @@ class ApartmentDetailPage extends StatefulWidget {
   final int bathrooms; // Add this
   final String propertyType; // Add this
   
-  static const String apiUrl = 'https://houserite-app1-main-195491650631.europe-west4.run.app/api/v1';
   final int viewsCount; // ADD THIS - view count parameter
 
   const ApartmentDetailPage({
@@ -62,7 +61,7 @@ class _ApartmentDetailPageState extends State<ApartmentDetailPage> {
   int _currentViewsCount = 0; // ADD THIS for local state
   final _secureStorage = const FlutterSecureStorage();
 
-  static const String apiUrl = 'http://localhost:8000/api/v1';
+  static const String apiUrl = 'https://houseapp-871194659701.europe-west1.run.app/api/v1';
 
   @override
   void initState() {

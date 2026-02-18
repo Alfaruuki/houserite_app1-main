@@ -1,7 +1,10 @@
 #!/bin/bash
-# Startup script for Cloud Run
+# Startup script for Railway
 
 echo "🚀 Starting Houserite API..."
+
+# Initialize test data
+python3 /app/init_test_data.py
 
 # Start the application
 exec uvicorn app.main:app \

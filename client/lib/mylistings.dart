@@ -4,12 +4,9 @@ import 'package:image_picker/image_picker.dart';
 import 'dart:typed_data';
 import 'dart:convert';
 import 'dart:math' show min;
-// import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:intl/intl.dart';
-import 'package:houseriteapp/Service/propertyService.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:houseriteapp/Service/api_service.dart';
-// import 'supabase_client.dart';
 
 class MyListingsPage extends StatefulWidget {
   const MyListingsPage({super.key});
@@ -208,7 +205,7 @@ class _MyListingsPageState extends State<MyListingsPage> {
 
       final basePrice = _parsePrice(_priceController.text);
       final serviceChargePercentage = _getServiceChargePercentage();
-      final houseriteCharges = basePrice * serviceChargePercentage;
+      final houseriteCharges = basePrice * (serviceChargePercentage / 100);
       final totalAmount = basePrice + houseriteCharges;
 
       List<String> selectedFacilities = [];
@@ -951,7 +948,7 @@ class _MyListingsPageState extends State<MyListingsPage> {
 
     final basePrice = _parsePrice(_priceController.text);
     final serviceChargePercentage = _getServiceChargePercentage();
-    final houseriteCharges = basePrice * serviceChargePercentage;
+    final houseriteCharges = basePrice * (serviceChargePercentage / 100);
     final totalAmount = basePrice + houseriteCharges;
 
     return Container(
@@ -975,7 +972,7 @@ class _MyListingsPageState extends State<MyListingsPage> {
           const SizedBox(height: 12),
           _buildChargeRow('Your Asking Price:', basePrice),
           _buildChargeRow(
-            'HouseRite Service Charge (${(serviceChargePercentage * 100).toInt()}%):',
+            'HouseRite Service Charge (${serviceChargePercentage.toInt()}%):',
             houseriteCharges,
             isCharge: true,
           ),
@@ -1041,7 +1038,7 @@ class _MyListingsPageState extends State<MyListingsPage> {
 
       setState(() {
         _serviceChargePercentage = serviceChargePercentage;
-        _houseriteCharges = basePrice * serviceChargePercentage;
+        _houseriteCharges = basePrice * (serviceChargePercentage / 100);
         _totalAmountWithCharges = basePrice + (_houseriteCharges ?? 0);
       });
     }

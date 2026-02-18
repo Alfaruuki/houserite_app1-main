@@ -10,6 +10,7 @@ from app import models, schemas, auth
 from app.database import get_db
 from app.auth import create_access_token, get_password_hash, verify_password
 from app.auth import jwt, SECRET_KEY, ALGORITHM
+from app.smtp_config import get_smtp_config, is_smtp_configured
 import os
 import smtplib
 from email.message import EmailMessage
@@ -23,71 +24,134 @@ temp_otp_store = {}
 def generate_otp():
     return ''.join(random.choices(string.digits, k=6))
 
+# DEBUG ENDPOINT: Check SMTP configuration
+@router.get("/debug/smtp-config")
+async def debug_smtp_config():
+    """Debug endpoint to check if SMTP is configured"""
+    config = get_smtp_config()
+    
+    return {
+        "SMTP_USERNAME": config['username'] or "NOT SET",
+        "SMTP_PASSWORD": "***" if config['password'] else "NOT SET",
+        "SMTP_SERVER": config['server'],
+        "SMTP_PORT": config['port'],
+        "status": "configured" if is_smtp_configured() else "NOT CONFIGURED"
+    }
+
+# DEBUG ENDPOINT: Test SMTP connection and send test email
+@router.get("/debug/test-smtp-email")
+async def test_smtp_email(to_email: str = ""):
+    """Test endpoint to verify SMTP can send emails"""
+    if not to_email:
+        return {"error": "Please provide 'to_email' query parameter", "status": "failed"}
+    
+    config = get_smtp_config()
+    
+    if not is_smtp_configured():
+        return {
+            "error": "SMTP not configured",
+            "SMTP_USERNAME": config['username'] or "NOT SET",
+            "SMTP_PASSWORD": "NOT SET" if not config['password'] else "***",
+            "status": "failed"
+        }
+    
+    try:
+        print(f"🧪 Testing SMTP connection to {config['server']}:{config['port']}")
+        
+        msg = EmailMessage()
+        msg["Subject"] = "🧪 Houserite SMTP Test Email"
+        msg["From"] = config['username']
+        msg["To"] = to_email
+        msg.set_content("This is a test email from Houserite API to verify SMTP configuration is working correctly.")
+        
+        with smtplib.SMTP(config['server'], config['port']) as server:
+            server.starttls()
+            server.login(config['username'], config['password'])
+            server.send_message(msg)
+        
+        print(f"✅ Test email sent successfully to {to_email}")
+        return {
+            "status": "success",
+            "message": f"Test email sent to {to_email}",
+            "SMTP_SERVER": config['server'],
+            "SMTP_PORT": config['port']
+        }
+    except Exception as e:
+        error_msg = str(e)
+        print(f"❌ SMTP test failed: {error_msg}")
+        return {
+            "status": "failed",
+            "error": error_msg,
+            "SMTP_SERVER": config['server'],
+            "SMTP_PORT": config['port'],
+            "details": "Check your SMTP credentials and Gmail app password"
+        }
+
 # 1️⃣ SIGNUP ENDPOINT
 @router.post("/signup", response_model=schemas.UserResponse, status_code=status.HTTP_201_CREATED)
 async def signup(user_data: schemas.UserCreate, db: Session = Depends(get_db)):
-    # Check if user exists
-    existing_user = db.query(models.User).filter(models.User.email == user_data.email).first()
-    if existing_user:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Email already registered"
+    try:
+        # Check if user exists
+        existing_user = db.query(models.User).filter(models.User.email == user_data.email).first()
+        if existing_user:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Email already registered"
+            )
+        
+        # Create new user
+        hashed_password = get_password_hash(user_data.password)
+        db_user = models.User(
+            email=user_data.email,
+            first_name=user_data.first_name,
+            last_name=user_data.last_name,
+            hashed_password=hashed_password,
+            address=user_data.address,
+            city=user_data.city,
+            state=user_data.state,
+            phone_number=user_data.phone_number,
+            date_of_birth=user_data.date_of_birth,
+            user_type=user_data.user_type,
+            is_admin=False,  # Default
+            is_active=True,  # Explicitly set to active
+            email_verified=False
         )
-    
-    # Create new user
-    hashed_password = get_password_hash(user_data.password)
-    db_user = models.User(
-        email=user_data.email,
-        first_name=user_data.first_name,
-        last_name=user_data.last_name,
-        hashed_password=hashed_password,
-        address=user_data.address,
-        city=user_data.city,
-        state=user_data.state,
-        phone_number=user_data.phone_number,
-        date_of_birth=user_data.date_of_birth,
-        user_type=user_data.user_type,
-        is_admin=False,  # Default
-        is_active=True,  # Explicitly set to active
-        email_verified=False
-    )
-    
-    db.add(db_user)
-    db.commit()
-    db.refresh(db_user)
-    
-    # Generate OTP for email verification
-    from datetime import datetime
-    otp_code = generate_otp()
-    db_user.otp_code = otp_code
-    db_user.otp_created_at = datetime.utcnow()
-    db.commit()
-    db.refresh(db_user)
-    
-    # Send OTP via email
-    def send_signup_otp_email(to_email: str, otp: str):
-        smtp_user = os.getenv("SMTP_USERNAME")
-        smtp_pass = os.getenv("SMTP_PASSWORD")
-        smtp_server = os.getenv("SMTP_SERVER", "smtp.gmail.com")
-        smtp_port = int(os.getenv("SMTP_PORT", "587"))
         
-        print(f"DEBUG: SMTP_USERNAME={smtp_user}")
-        print(f"DEBUG: SMTP_PASSWORD={'*' * len(smtp_pass) if smtp_pass else 'None'}")
-        print(f"DEBUG: SMTP_SERVER={smtp_server}")
-        print(f"DEBUG: SMTP_PORT={smtp_port}")
+        db.add(db_user)
+        db.commit()
+        db.refresh(db_user)
         
-        if not smtp_user or not smtp_pass:
-            print("SMTP not configured; skipping email send")
-            print(f"DEBUG: smtp_user is {smtp_user}, smtp_pass is {smtp_pass}")
-            return
+        # Generate OTP for email verification
+        from datetime import datetime
+        otp_code = generate_otp()
+        db_user.otp_code = otp_code
+        db_user.otp_created_at = datetime.utcnow()
+        db.commit()
+        db.refresh(db_user)
         
-        try:
-            msg = EmailMessage()
-            msg["Subject"] = "Verify your Houserite Account"
-            msg["From"] = smtp_user
-            msg["To"] = to_email
+        # Send OTP via email (non-blocking, don't fail signup if email fails)
+        def send_signup_otp_email(to_email: str, otp: str):
+            config = get_smtp_config()
             
-            email_body = f"""
+            if not is_smtp_configured():
+                print(f"❌ SMTP NOT CONFIGURED - Email not sent to {to_email}")
+                print(f"   SMTP_USERNAME: {config['username']}")
+                print(f"   SMTP_PASSWORD: {'SET' if config['password'] else 'NOT SET'}")
+                print(f"   SMTP_SERVER: {config['server']}")
+                print(f"   SMTP_PORT: {config['port']}")
+                return
+            
+            try:
+                print(f"📧 Attempting to send OTP email to {to_email}")
+                print(f"   Using SMTP server: {config['server']}:{config['port']}")
+                print(f"   From: {config['username']}")
+                
+                msg = EmailMessage()
+                msg["Subject"] = "Verify your Houserite Account"
+                msg["From"] = config['username']
+                msg["To"] = to_email
+                
+                email_body = f"""
 Hello {user_data.first_name},
 
 Welcome to Houserite! 
@@ -102,21 +166,42 @@ If you didn't create this account, please ignore this email.
 
 Best regards,
 Houserite Team
-            """
-            
-            msg.set_content(email_body)
-            
-            with smtplib.SMTP(smtp_server, smtp_port) as server:
-                server.starttls()
-                server.login(smtp_user, smtp_pass)
-                server.send_message(msg)
-            
-            print(f"Signup verification email sent to {to_email}")
+                """
+                
+                msg.set_content(email_body)
+                
+                with smtplib.SMTP(config['server'], config['port']) as server:
+                    server.starttls()
+                    server.login(config['username'], config['password'])
+                    server.send_message(msg)
+                
+                print(f"✅ Signup verification email sent to {to_email}")
+            except Exception as e:
+                print(f"❌ Error sending signup verification email to {to_email}: {e}")
+                import traceback
+                traceback.print_exc()
+                # Don't raise - let signup succeed even if email fails
+        
+        try:
+            send_signup_otp_email(user_data.email, otp_code)
         except Exception as e:
-            print(f"Error sending signup verification email: {e}")
+            print(f"Warning: Email sending failed: {e}")
+        
+        print(f"Signup OTP for {user_data.email}: {otp_code}")
+        
+        return db_user
     
-    send_signup_otp_email(user_data.email, otp_code)
-    print(f"Signup OTP for {user_data.email}: {otp_code}")
+    except HTTPException:
+        raise
+    except Exception as e:
+        print(f"Signup error: {e}")
+        import traceback
+        traceback.print_exc()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Signup failed: {str(e)}"
+        )
+
     
     return db_user
 
@@ -151,19 +236,17 @@ async def resend_signup_otp(request: schemas.ResendOTPRequest, db: Session = Dep
     
     # Send OTP via email
     def send_signup_otp_email(to_email: str, first_name: str, otp: str):
-        smtp_user = os.getenv("SMTP_USERNAME")
-        smtp_pass = os.getenv("SMTP_PASSWORD")
-        smtp_server = os.getenv("SMTP_SERVER", "smtp.gmail.com")
-        smtp_port = int(os.getenv("SMTP_PORT", "587"))
+        config = get_smtp_config()
         
-        if not smtp_user or not smtp_pass:
-            print("SMTP not configured; skipping email send")
+        if not is_smtp_configured():
+            print(f"❌ SMTP not configured; skipping email send for {to_email}")
             return
         
         try:
+            print(f"📧 Resending OTP email to {to_email}")
             msg = EmailMessage()
             msg["Subject"] = "Verify your Houserite Account"
-            msg["From"] = smtp_user
+            msg["From"] = config['username']
             msg["To"] = to_email
             
             email_body = f"""
@@ -183,14 +266,16 @@ Houserite Team
             
             msg.set_content(email_body)
             
-            with smtplib.SMTP(smtp_server, smtp_port) as server:
+            with smtplib.SMTP(config['server'], config['port']) as server:
                 server.starttls()
-                server.login(smtp_user, smtp_pass)
+                server.login(config['username'], config['password'])
                 server.send_message(msg)
             
-            print(f"Signup verification email resent to {to_email}")
+            print(f"✅ Signup verification email resent to {to_email}")
         except Exception as e:
-            print(f"Error sending signup verification email: {e}")
+            print(f"❌ Error sending signup verification email: {e}")
+            import traceback
+            traceback.print_exc()
     
     send_signup_otp_email(user.email, user.first_name, otp_code)
     print(f"Resend signup OTP for {user.email}: {otp_code}")
@@ -311,13 +396,70 @@ async def login(
     
     # Create access token
     access_token_expires = timedelta(minutes=auth.ACCESS_TOKEN_EXPIRE_MINUTES)
-    access_token = create_access_token(
+    access_token = auth.create_access_token(
+        data={"sub": str(user.id)},
+        expires_delta=access_token_expires
+    )
+    
+    # Create refresh token
+    refresh_token_expires = timedelta(days=auth.REFRESH_TOKEN_EXPIRE_DAYS)
+    refresh_token = auth.create_refresh_token(
+        data={"sub": str(user.id)},
+        expires_delta=refresh_token_expires
+    )
+    
+    # Store refresh token in database
+    user.refresh_token = refresh_token
+    db.commit()
+    
+    return {
+        "access_token": access_token,
+        "refresh_token": refresh_token,
+        "token_type": "bearer",
+        "user_type": user.user_type,
+        "is_admin": user.is_admin
+    }
+
+
+# REFRESH TOKEN ENDPOINT
+@router.post("/refresh", response_model=schemas.Token)
+async def refresh_token(
+    request: schemas.RefreshTokenRequest,
+    db: Session = Depends(get_db)
+):
+    """Refresh an access token using a refresh token"""
+    try:
+        # Verify refresh token
+        payload = jwt.decode(request.refresh_token, auth.SECRET_KEY, algorithms=[auth.ALGORITHM])
+        user_id: str = payload.get("sub")
+        if user_id is None:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid refresh token"
+            )
+    except JWTError:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or expired refresh token"
+        )
+    
+    # Get user and verify refresh token matches
+    user = db.query(models.User).filter(models.User.id == user_id).first()
+    if not user or user.refresh_token != request.refresh_token:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid refresh token"
+        )
+    
+    # Create new access token
+    access_token_expires = timedelta(minutes=auth.ACCESS_TOKEN_EXPIRE_MINUTES)
+    new_access_token = auth.create_access_token(
         data={"sub": str(user.id)},
         expires_delta=access_token_expires
     )
     
     return {
-        "access_token": access_token,
+        "access_token": new_access_token,
         "token_type": "bearer",
         "user_type": user.user_type,
         "is_admin": user.is_admin
@@ -354,19 +496,17 @@ async def forgot_password(
 
 def send_otp_email(to_email: str, otp_code: str):
     """Send OTP code via email"""
-    smtp_user = os.getenv("SMTP_USERNAME")
-    smtp_pass = os.getenv("SMTP_PASSWORD")
-    smtp_server = os.getenv("SMTP_SERVER", "smtp.gmail.com")
-    smtp_port = int(os.getenv("SMTP_PORT", "587"))
+    config = get_smtp_config()
     
-    if not smtp_user or not smtp_pass:
-        print("SMTP not configured; skipping email send")
+    if not is_smtp_configured():
+        print(f"❌ SMTP not configured; skipping email send for {to_email}")
         return
     
     try:
+        print(f"📧 Sending password reset OTP email to {to_email}")
         msg = EmailMessage()
         msg["Subject"] = "Houserite - Password Reset Code"
-        msg["From"] = smtp_user
+        msg["From"] = config['username']
         msg["To"] = to_email
         
         email_body = f"""
@@ -386,14 +526,16 @@ Houserite Team
         
         msg.set_content(email_body)
         
-        with smtplib.SMTP(smtp_server, smtp_port) as server:
+        with smtplib.SMTP(config['server'], config['port']) as server:
             server.starttls()
-            server.login(smtp_user, smtp_pass)
+            server.login(config['username'], config['password'])
             server.send_message(msg)
         
-        print(f"Password reset email sent successfully to {to_email}")
+        print(f"✅ Password reset email sent successfully to {to_email}")
     except Exception as e:
-        print(f"Error sending OTP email to {to_email}: {e}")
+        print(f"❌ Error sending OTP email to {to_email}: {e}")
+        import traceback
+        traceback.print_exc()
 
 # 4️⃣ VERIFY OTP
 @router.post("/verify-otp")

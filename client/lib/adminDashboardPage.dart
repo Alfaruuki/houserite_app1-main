@@ -23,7 +23,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
   int _unreadConversationsCount = 0;
   bool _isLoadingCounts = true;
 
-  static const String apiUrl = 'https://houserite-app1-main-195491650631.europe-west4.run.app/api/v1';
+  static const String apiUrl = 'https://houseapp-871194659701.europe-west1.run.app/api/v1';
 
   @override
   void initState() {

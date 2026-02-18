@@ -19,10 +19,12 @@ _tables_created = False
 # CORS middleware - MUST be added before routes (for Flutter web app)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # Allow all origins for development
+    allow_origins=["*"],  # Allow all origins
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["*"],  # Allow all methods including OPTIONS
+    allow_headers=["*"],  # Allow all headers
+    expose_headers=["*"],  # Expose all headers to client
+    max_age=600,  # Cache preflight for 10 minutes
 )
 
 @app.on_event("startup")

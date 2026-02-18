@@ -28,58 +28,8 @@ class ApiService {
   
   // Refresh token if it's about to expire (checks if within 5 minutes of expiry)
   static Future<String?> _refreshTokenIfNeeded() async {
-    if (_isRefreshing) {
-      // Wait if already refreshing to avoid multiple simultaneous refresh calls
-      await Future.delayed(const Duration(milliseconds: 500));
-      return await _getAccessToken();
-    }
-    
-    try {
-      final token = await _getAccessToken();
-      if (token == null) return null;
-      
-      // Decode token to check expiry (JWT format: header.payload.signature)
-      final parts = token.split('.');
-      if (parts.length != 3) return token;
-      
-      // Decode payload
-      final payload = utf8.decode(base64Url.decode(base64Url.normalize(parts[1])));
-      final decodedToken = jsonDecode(payload);
-      final expiryTime = DateTime.fromMillisecondsSinceEpoch(decodedToken['exp'] * 1000);
-      
-      // If token expires within 5 minutes, refresh it
-      if (DateTime.now().add(const Duration(minutes: 5)).isAfter(expiryTime)) {
-        final refreshToken = await _getRefreshToken();
-        if (refreshToken == null) return token;
-        
-        _isRefreshing = true;
-        try {
-          final response = await http.post(
-            Uri.parse('$baseUrl/api/v1/auth/refresh'),
-            headers: {
-              'Content-Type': 'application/json',
-            },
-            body: jsonEncode({
-              'refresh_token': refreshToken,
-            }),
-          );
-          
-          if (response.statusCode == 200) {
-            final data = jsonDecode(response.body);
-            final newToken = data['access_token'];
-            await _saveAccessToken(newToken);
-            return newToken;
-          }
-        } finally {
-          _isRefreshing = false;
-        }
-      }
-      
-      return token;
-    } catch (e) {
-      print('Error refreshing token: $e');
-      return await _getAccessToken();
-    }
+    // TODO: Implement token refresh - temporarily disabled for debugging
+    return await _getAccessToken();
   }
   
   static Future<Map<String, String>> getHeaders({String? token}) async {
@@ -89,16 +39,6 @@ class ApiService {
     
     if (token != null) {
       headers['Authorization'] = 'Bearer $token';
-    } else {
-      // Only try to refresh if a token exists
-      final existingToken = await _getAccessToken();
-      if (existingToken != null) {
-        // Try to get and refresh token automatically
-        final accessToken = await _refreshTokenIfNeeded();
-        if (accessToken != null) {
-          headers['Authorization'] = 'Bearer $accessToken';
-        }
-      }
     }
     
     return headers;

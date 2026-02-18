@@ -11,7 +11,7 @@ class ApiService {
   // static const String baseUrl = 'http://localhost:8000'; // For web and iOS simulator
   // static const String baseUrl = 'http://10.0.2.2:8000'; // For Android emulator
   
-  static const _secureStorage = FlutterSecureStorage();
+  static final _secureStorage = FlutterSecureStorage();
   static bool _isRefreshing = false;
   
   static Future<String?> _getAccessToken() async {

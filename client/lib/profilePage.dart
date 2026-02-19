@@ -32,7 +32,6 @@ class _ProfilePageState extends State<ProfilePage> {
   bool _notificationsEnabled = true;
   bool _propertyAlertsEnabled = true;
   bool _messageAlertsEnabled = true;
-  bool _newsletterEnabled = false;
 
   @override
   void initState() {
@@ -59,13 +58,11 @@ class _ProfilePageState extends State<ProfilePage> {
       final notificationsEnabled = await _secureStorage.read(key: 'notifications_enabled');
       final propertyAlertsEnabled = await _secureStorage.read(key: 'property_alerts_enabled');
       final messageAlertsEnabled = await _secureStorage.read(key: 'message_alerts_enabled');
-      final newsletterEnabled = await _secureStorage.read(key: 'newsletter_enabled');
 
       setState(() {
         _notificationsEnabled = notificationsEnabled == 'true';
         _propertyAlertsEnabled = propertyAlertsEnabled == 'true';
         _messageAlertsEnabled = messageAlertsEnabled == 'true';
-        _newsletterEnabled = newsletterEnabled == 'true';
       });
     } catch (e) {
       debugPrint('Error loading notification preferences: $e');
@@ -544,20 +541,6 @@ class _ProfilePageState extends State<ProfilePage> {
                     },
                     theme: theme,
                   ),
-                  const SizedBox(height: 10),
-
-                  _buildNotificationSwitch(
-                    icon: Icons.newspaper,
-                    title: 'Newsletter',
-                    subtitle: 'Weekly tips and market updates',
-                    value: _newsletterEnabled,
-                    onChanged: (value) {
-                      setState(() => _newsletterEnabled = value);
-                      _saveNotificationPreference('newsletter_enabled', value);
-                    },
-                    theme: theme,
-                  ),
-
                   const SizedBox(height: 40),
 
                   // Logout Button

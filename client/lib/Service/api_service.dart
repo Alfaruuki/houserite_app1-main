@@ -249,10 +249,10 @@ class ApiService {
         // Handle both list and single object responses
         if (data is List) {
           return List<Map<String, dynamic>>.from(
-            data.map((item) => item is Map ? Map<String, dynamic>.from(item) : {})
+            data.map((item) => item is Map ? _normalizeImageUrls(Map<String, dynamic>.from(item)) : {})
           );
         } else if (data is Map) {
-          return [Map<String, dynamic>.from(data)];
+          return [_normalizeImageUrls(Map<String, dynamic>.from(data))];
         } else {
           debugPrint('Unexpected response type: ${data.runtimeType}');
           return [];
@@ -269,6 +269,21 @@ class ApiService {
       debugPrint('Error in getProperties: $e');
       throw Exception('Failed to fetch properties: $e');
     }
+  }
+  
+  // Helper function to normalize image URLs from http to https
+  static Map<String, dynamic> _normalizeImageUrls(Map<String, dynamic> property) {
+    if (property.containsKey('image_urls') && property['image_urls'] is List) {
+      final imageUrls = (property['image_urls'] as List).cast<String>();
+      property['image_urls'] = imageUrls.map((url) {
+        // Convert http to https if it's a houseapp image URL
+        if (url.startsWith('http://houseapp-')) {
+          return url.replaceFirst('http://', 'https://');
+        }
+        return url;
+      }).toList();
+    }
+    return property;
   }
   
   // GET SINGLE PROPERTY
@@ -729,6 +744,10 @@ class ApiService {
     final data = jsonDecode(response.body);
     
     if (response.statusCode >= 200 && response.statusCode < 300) {
+      // Normalize image URLs if this is a property response
+      if (data is Map<String, dynamic>) {
+        return _normalizeImageUrls(data);
+      }
       return data;
     } else {
       throw Exception(data['detail'] ?? 'Request failed with status: ${response.statusCode}');

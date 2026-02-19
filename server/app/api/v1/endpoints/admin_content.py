@@ -5,11 +5,12 @@ Handles CRUD operations for website content like bank details, terms, etc.
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
-from ..database import get_db
-from ..models import ContentManagement
-from ..schemas import TokenData
-from ..api.v1.security import verify_token
+from app.database import get_db
+from app.models import ContentManagement
+from app.schemas import TokenData
+from app.api.v1.security import verify_token
 from typing import Optional, Dict, Any
+from datetime import datetime
 import json
 
 router = APIRouter(
@@ -81,7 +82,7 @@ async def update_bank_details(
     
     if content:
         content.content_data = data
-        content.updated_at = __import__('datetime').datetime.utcnow()
+        content.updated_at = datetime.utcnow()
     else:
         content = ContentManagement(
             content_type="bank_details",
@@ -144,7 +145,7 @@ async def update_content(
     
     if content:
         content.content_data = data
-        content.updated_at = __import__('datetime').datetime.utcnow()
+        content.updated_at = datetime.utcnow()
     else:
         content = ContentManagement(
             content_type=content_type,

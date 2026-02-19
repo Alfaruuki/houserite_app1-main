@@ -95,3 +95,13 @@ class Career(Base):
     stipend = Column(String)
     created_at = Column(DateTime, default=datetime.utcnow, index=True)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class ContentManagement(Base):
+    __tablename__ = "content_management"
+    
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    content_type = Column(String, nullable=False, unique=True, index=True)  # 'bank_details', 'terms', etc.
+    content_data = Column(JSON, nullable=False)  # Flexible JSON data storage
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)

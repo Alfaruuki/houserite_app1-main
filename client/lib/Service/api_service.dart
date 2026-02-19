@@ -466,20 +466,66 @@ class ApiService {
     }
   }
 
-  // GET BANK DETAILS (Mock endpoint - can be replaced with real endpoint)
+  // GET BANK DETAILS
   static Future<Map<String, dynamic>> getBankDetails({
     String? token,
   }) async {
     try {
-      // For now, return mock bank details
-      // Later, create a real endpoint: /api/v1/admin/bank-details
+      final response = await http.get(
+        Uri.parse('$baseUrl/admin/bank-details'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+      ).timeout(const Duration(seconds: 10));
+
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body) as Map<String, dynamic>;
+      } else if (response.statusCode == 404) {
+        // Return default bank details if endpoint doesn't exist yet
+        return {
+          'bank_name': 'Jaiz Bank',
+          'account_number': '1234 5678 9012 3456',
+          'account_name': 'Houserite Ltd',
+        };
+      } else {
+        throw Exception('Failed to fetch bank details: ${response.statusCode}');
+      }
+    } catch (e) {
+      // Return default bank details on error
+      debugPrint('Error fetching bank details: $e');
       return {
         'bank_name': 'Jaiz Bank',
         'account_number': '1234 5678 9012 3456',
         'account_name': 'Houserite Ltd',
       };
+    }
+  }
+
+  // SAVE BANK DETAILS
+  static Future<void> saveBankDetails({
+    required Map<String, dynamic> bankDetails,
+    required String token,
+  }) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/admin/bank-details'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode(bankDetails),
+      ).timeout(const Duration(seconds: 10));
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        debugPrint('✅ Bank details saved successfully');
+      } else {
+        throw Exception(
+          'Failed to save bank details: ${response.statusCode} - ${response.body}',
+        );
+      }
     } catch (e) {
-      throw Exception('Failed to fetch bank details: $e');
+      throw Exception('Error saving bank details: $e');
     }
   }
   

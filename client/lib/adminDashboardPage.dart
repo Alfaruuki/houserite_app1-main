@@ -237,6 +237,12 @@ class _AdminDashboardState extends State<AdminDashboard> {
             label: 'Settings',
             route: '/admin/settings',
           ),
+          _buildDashboardItem(
+            context,
+            icon: Icons.article,
+            label: 'Content',
+            route: '/admin/content',
+          ),
         ],
       ),
       floatingActionButton: FloatingActionButton(

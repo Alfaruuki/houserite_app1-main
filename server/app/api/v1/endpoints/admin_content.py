@@ -1,0 +1,199 @@
+"""
+Admin Content Management Endpoints
+Handles CRUD operations for website content like bank details, terms, etc.
+"""
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.orm import Session
+from ..database import get_db
+from ..models import ContentManagement
+from ..schemas import TokenData
+from ..api.v1.security import verify_token
+from typing import Optional, Dict, Any
+import json
+
+router = APIRouter(
+    prefix="/api/v1/admin",
+    tags=["admin-content"],
+)
+
+
+async def verify_admin(
+    token: TokenData = Depends(verify_token),
+    db: Session = Depends(get_db),
+) -> TokenData:
+    """Verify that the user is an admin"""
+    if not token.is_admin:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only admins can access content management",
+        )
+    return token
+
+
+@router.get("/bank-details")
+async def get_bank_details(
+    db: Session = Depends(get_db),
+    token: TokenData = Depends(verify_token),
+) -> Dict[str, Any]:
+    """
+    Get bank details content
+    Accessible to all authenticated users (for checkout page)
+    """
+    content = db.query(ContentManagement).filter(
+        ContentManagement.content_type == "bank_details"
+    ).first()
+    
+    if not content:
+        # Return default bank details if not configured
+        return {
+            "bank_name": "Jaiz Bank",
+            "account_number": "1234 5678 9012 3456",
+            "account_name": "Houserite Ltd",
+        }
+    
+    return content.content_data
+
+
+@router.post("/bank-details")
+async def update_bank_details(
+    data: Dict[str, str],
+    db: Session = Depends(get_db),
+    token: TokenData = Depends(verify_admin),
+) -> Dict[str, Any]:
+    """
+    Update bank details content
+    Only accessible to admins
+    """
+    # Validate required fields
+    required_fields = ["bank_name", "account_number", "account_name"]
+    for field in required_fields:
+        if field not in data or not data[field].strip():
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Missing required field: {field}",
+            )
+    
+    # Find existing content or create new
+    content = db.query(ContentManagement).filter(
+        ContentManagement.content_type == "bank_details"
+    ).first()
+    
+    if content:
+        content.content_data = data
+        content.updated_at = __import__('datetime').datetime.utcnow()
+    else:
+        content = ContentManagement(
+            content_type="bank_details",
+            content_data=data,
+        )
+        db.add(content)
+    
+    try:
+        db.commit()
+        db.refresh(content)
+        return {
+            "message": "Bank details updated successfully",
+            "data": content.content_data,
+        }
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Error updating bank details: {str(e)}",
+        )
+
+
+@router.get("/content/{content_type}")
+async def get_content(
+    content_type: str,
+    db: Session = Depends(get_db),
+    token: TokenData = Depends(verify_token),
+) -> Dict[str, Any]:
+    """
+    Get specific content by type
+    """
+    content = db.query(ContentManagement).filter(
+        ContentManagement.content_type == content_type
+    ).first()
+    
+    if not content:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Content of type '{content_type}' not found",
+        )
+    
+    return content.content_data
+
+
+@router.post("/content/{content_type}")
+async def update_content(
+    content_type: str,
+    data: Dict[str, Any],
+    db: Session = Depends(get_db),
+    token: TokenData = Depends(verify_admin),
+) -> Dict[str, Any]:
+    """
+    Update or create content of a specific type
+    Only accessible to admins
+    """
+    # Find existing content or create new
+    content = db.query(ContentManagement).filter(
+        ContentManagement.content_type == content_type
+    ).first()
+    
+    if content:
+        content.content_data = data
+        content.updated_at = __import__('datetime').datetime.utcnow()
+    else:
+        content = ContentManagement(
+            content_type=content_type,
+            content_data=data,
+        )
+        db.add(content)
+    
+    try:
+        db.commit()
+        db.refresh(content)
+        return {
+            "message": f"Content '{content_type}' updated successfully",
+            "data": content.content_data,
+        }
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Error updating content: {str(e)}",
+        )
+
+
+@router.delete("/content/{content_type}")
+async def delete_content(
+    content_type: str,
+    db: Session = Depends(get_db),
+    token: TokenData = Depends(verify_admin),
+) -> Dict[str, str]:
+    """
+    Delete content of a specific type
+    Only accessible to admins
+    """
+    content = db.query(ContentManagement).filter(
+        ContentManagement.content_type == content_type
+    ).first()
+    
+    if not content:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Content of type '{content_type}' not found",
+        )
+    
+    try:
+        db.delete(content)
+        db.commit()
+        return {"message": f"Content '{content_type}' deleted successfully"}
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Error deleting content: {str(e)}",
+        )

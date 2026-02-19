@@ -5,6 +5,7 @@ import 'package:houseriteapp/features/auth/view/pages/loginPage.dart';
 import 'package:houseriteapp/features/auth/view/pages/SignupPage.dart';
 import 'package:houseriteapp/aboutPage.dart';
 import 'package:houseriteapp/adminDashboardPage.dart';
+import 'package:houseriteapp/AdminContentManagementPage.dart';
 import 'package:houseriteapp/apartmentDetailPage.dart';
 import 'package:houseriteapp/savedPage.dart';
 import 'package:houseriteapp/CheckoutPage.dart';
@@ -288,6 +289,7 @@ class HouseriteAppState extends State<HouseriteApp> {
               '/admin/analytics': (context) => const AdminAnalyticsPage(),
               '/admin/settings': (context) => const AdminSettingsPage(),
               '/admin/careers': (context) => const AdminCareersManagement(),
+              '/admin/content': (context) => const AdminContentManagementPage(),
             },
             onGenerateRoute: (settings) {
               if (settings.name == '/apartmentDetail') {

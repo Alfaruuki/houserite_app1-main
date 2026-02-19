@@ -38,6 +38,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   bool _isAdmin = false;
   bool _loadingUser = true;
 
+  // Pagination variables
+  int _currentPage = 1;
+  int _itemsPerPage = 6; // Properties per page
+  late List<Map<String, dynamic>> _allProperties = [];
+
   // Filter properties
   final Map<String, dynamic> _filters = {
     'searchQuery': '',
@@ -227,6 +232,49 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     _refreshIndicatorKey.currentState?.show();
   }
 
+  // Pagination methods
+  List<Map<String, dynamic>> _getPaginatedProperties(List<Map<String, dynamic>> properties) {
+    _allProperties = properties;
+    final startIndex = (_currentPage - 1) * _itemsPerPage;
+    final endIndex = startIndex + _itemsPerPage;
+    
+    if (startIndex >= properties.length) {
+      return [];
+    }
+    
+    return properties.sublist(startIndex, endIndex.clamp(0, properties.length));
+  }
+
+  int get _totalPages {
+    return (_allProperties.length / _itemsPerPage).ceil();
+  }
+
+  void _goToPage(int page) {
+    if (page >= 1 && page <= _totalPages) {
+      setState(() {
+        _currentPage = page;
+      });
+      // Scroll to top of properties list
+      _scrollToTop();
+    }
+  }
+
+  void _nextPage() {
+    if (_currentPage < _totalPages) {
+      _goToPage(_currentPage + 1);
+    }
+  }
+
+  void _previousPage() {
+    if (_currentPage > 1) {
+      _goToPage(_currentPage - 1);
+    }
+  }
+
+  void _scrollToTop() {
+    // This will be handled by the ListView key if needed
+  }
+
   Future<List<Map<String, dynamic>>> _getFilteredProperties() async {
     try {
       // Fetch all properties from FastAPI
@@ -319,6 +367,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   // Debounced search method
   void _updateFiltersAndProperties() {
+    // Reset to first page when filters change
+    _currentPage = 1;
     _filteredPropertiesFuture = _getFilteredProperties();
   }
 
@@ -776,6 +826,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     }
 
                     final properties = snapshot.data ?? [];
+                    
+                    // Apply pagination
+                    final paginatedProperties = _getPaginatedProperties(properties);
 
                     return ListView(
                       children: [
@@ -844,7 +897,19 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                           ],
                         ),
                         const SizedBox(height: 16),
-                        if (properties.isEmpty)
+                        // Show total results
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                          child: Text(
+                            'Showing ${((_currentPage - 1) * _itemsPerPage) + 1}-${((_currentPage - 1) * _itemsPerPage) + paginatedProperties.length} of ${properties.length} properties',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: theme.colorScheme.onSurface.withOpacity(0.7),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        if (paginatedProperties.isEmpty)
                           Padding(
                             padding: EdgeInsets.all(16.0),
                             child: Text(
@@ -853,7 +918,15 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                             ),
                           )
                         else
-                          ..._buildPropertyListings(properties, theme),
+                          ..._buildPropertyListings(paginatedProperties, theme),
+                        
+                        const SizedBox(height: 24),
+                        
+                        // Pagination controls
+                        if (properties.isNotEmpty)
+                          _buildPaginationControls(theme),
+                        
+                        const SizedBox(height: 32),
                       ],
                     );
                   },
@@ -1654,5 +1727,162 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       'heating': 'Heating',
     };
     return displayNames[facilityKey] ?? facilityKey.replaceAll('_', ' ');
+  }
+
+  // Build pagination controls widget
+  Widget _buildPaginationControls(ThemeData theme) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16.0),
+      child: Column(
+        children: [
+          // Pagination buttons
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                // Previous button
+                ElevatedButton.icon(
+                  onPressed: _currentPage > 1 ? _previousPage : null,
+                  icon: Icon(Icons.arrow_back, color: _currentPage > 1 ? theme.colorScheme.onPrimary : Colors.grey),
+                  label: Text(
+                    'Previous',
+                    style: TextStyle(
+                      color: _currentPage > 1 ? theme.colorScheme.onPrimary : Colors.grey,
+                    ),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _currentPage > 1 ? theme.colorScheme.primary : Colors.grey.shade300,
+                    disabledBackgroundColor: Colors.grey.shade300,
+                  ),
+                ),
+                const SizedBox(width: 8),
+
+                // Page number buttons
+                ..._buildPageNumbers(theme),
+
+                const SizedBox(width: 8),
+
+                // Next button
+                ElevatedButton.icon(
+                  onPressed: _currentPage < _totalPages ? _nextPage : null,
+                  label: Text(
+                    'Next',
+                    style: TextStyle(
+                      color: _currentPage < _totalPages ? theme.colorScheme.onPrimary : Colors.grey,
+                    ),
+                  ),
+                  icon: Icon(Icons.arrow_forward, color: _currentPage < _totalPages ? theme.colorScheme.onPrimary : Colors.grey),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _currentPage < _totalPages ? theme.colorScheme.primary : Colors.grey.shade300,
+                    disabledBackgroundColor: Colors.grey.shade300,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          // Page info
+          Text(
+            'Page $_currentPage of $_totalPages',
+            style: TextStyle(
+              fontSize: 12,
+              color: theme.colorScheme.onSurface.withOpacity(0.7),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Build page number buttons
+  List<Widget> _buildPageNumbers(ThemeData theme) {
+    List<Widget> pageButtons = [];
+    int totalPages = _totalPages;
+    int maxVisiblePages = 5;
+
+    // Calculate which pages to show
+    int startPage = 1;
+    int endPage = totalPages;
+
+    if (totalPages > maxVisiblePages) {
+      startPage = (_currentPage - 2).clamp(1, totalPages - maxVisiblePages + 1);
+      endPage = (startPage + maxVisiblePages - 1).clamp(maxVisiblePages, totalPages);
+    }
+
+    // Show first page if not visible
+    if (startPage > 1) {
+      pageButtons.add(
+        ElevatedButton(
+          onPressed: () => _goToPage(1),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: Colors.transparent,
+            elevation: 0,
+            side: BorderSide(color: theme.colorScheme.primary),
+          ),
+          child: Text(
+            '1',
+            style: TextStyle(color: theme.colorScheme.primary),
+          ),
+        ),
+      );
+      pageButtons.add(
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4.0),
+          child: Text('...', style: TextStyle(color: theme.colorScheme.onSurface)),
+        ),
+      );
+    }
+
+    // Show page numbers
+    for (int i = startPage; i <= endPage; i++) {
+      pageButtons.add(
+        ElevatedButton(
+          onPressed: () => _goToPage(i),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: _currentPage == i ? theme.colorScheme.primary : Colors.transparent,
+            elevation: 0,
+            side: BorderSide(
+              color: _currentPage == i ? theme.colorScheme.primary : theme.colorScheme.primary,
+            ),
+          ),
+          child: Text(
+            '$i',
+            style: TextStyle(
+              color: _currentPage == i ? theme.colorScheme.onPrimary : theme.colorScheme.primary,
+            ),
+          ),
+        ),
+      );
+      if (i < endPage) {
+        pageButtons.add(const SizedBox(width: 4));
+      }
+    }
+
+    // Show last page if not visible
+    if (endPage < totalPages) {
+      pageButtons.add(
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4.0),
+          child: Text('...', style: TextStyle(color: theme.colorScheme.onSurface)),
+        ),
+      );
+      pageButtons.add(
+        ElevatedButton(
+          onPressed: () => _goToPage(totalPages),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: Colors.transparent,
+            elevation: 0,
+            side: BorderSide(color: theme.colorScheme.primary),
+          ),
+          child: Text(
+            '$totalPages',
+            style: TextStyle(color: theme.colorScheme.primary),
+          ),
+        ),
+      );
+    }
+
+    return pageButtons;
   }
 }

@@ -387,15 +387,18 @@ class _ApartmentDetailPageState extends State<ApartmentDetailPage> {
                       itemCount: widget.imageUrls.length,
                       itemBuilder: (context, index) {
                         final imageUrl = widget.imageUrls[index];
-                        return CachedNetworkImage(
-                          imageUrl: imageUrl,
+                        return Image(
+                          image: NetworkImage(imageUrl),
                           fit: BoxFit.cover,
                           width: double.infinity,
-                          placeholder: (context, url) => Center(
-                            child: CircularProgressIndicator(),
-                          ),
-                          errorWidget: (context, url, error) {
-                            print("Error loading image $url: $error");
+                          loadingBuilder: (context, child, loadingProgress) {
+                            if (loadingProgress == null) return child;
+                            return Center(
+                              child: CircularProgressIndicator(),
+                            );
+                          },
+                          errorBuilder: (context, error, stackTrace) {
+                            print("❌ Error loading image $imageUrl: $error");
                             return Center(
                               child: Icon(Icons.error, color: Colors.red),
                             );

@@ -1250,11 +1250,17 @@ class _MyListingsPageState extends State<MyListingsPage> {
                 ),
               )
                   : (imageUrls.isNotEmpty
-                  ? CachedNetworkImage(
-                imageUrl: imageUrls[0],
+                  ? Image(
+                image: NetworkImage(imageUrls[0]),
                 fit: BoxFit.cover,
-                placeholder: (context, url) => Center(child: CircularProgressIndicator()),
-                errorWidget: (context, url, error) => Icon(Icons.broken_image),
+                errorBuilder: (context, error, stackTrace) {
+                  print('❌ Error loading image: $error');
+                  return Icon(Icons.broken_image);
+                },
+                loadingBuilder: (context, child, loadingProgress) {
+                  if (loadingProgress == null) return child;
+                  return Center(child: CircularProgressIndicator());
+                },
               )
                   : Center(child: Icon(Icons.home, size: 40, color: Colors.grey.shade400))),
             ),

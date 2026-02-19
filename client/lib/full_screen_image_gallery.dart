@@ -94,15 +94,18 @@ class _FullScreenImageGalleryState extends State<FullScreenImageGallery> {
                   minScale: 0.5,
                   maxScale: 3.0,
                   child: Center(
-                    child: CachedNetworkImage(
-                      imageUrl: widget.imageUrls[index],
+                    child: Image(
+                      image: NetworkImage(widget.imageUrls[index]),
                       fit: BoxFit.contain,
-                      placeholder: (context, url) => const Center(
-                        child: CircularProgressIndicator(
-                          color: Colors.white,
-                        ),
-                      ),
-                      errorWidget: (context, url, error) => const Icon(
+                      loadingBuilder: (context, child, loadingProgress) {
+                        if (loadingProgress == null) return child;
+                        return const Center(
+                          child: CircularProgressIndicator(
+                            color: Colors.white,
+                          ),
+                        );
+                      },
+                      errorBuilder: (context, error, stackTrace) => const Icon(
                         Icons.error,
                         color: Colors.white,
                       ),

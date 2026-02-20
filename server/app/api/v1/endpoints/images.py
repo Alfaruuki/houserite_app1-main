@@ -9,16 +9,27 @@ import httpx
 
 router = APIRouter(prefix="/images", tags=["images"])
 
-# Cloud Storage setup (optional)
+# Cloud Storage setup - REQUIRED for production
 try:
     from google.cloud import storage
     storage_client = storage.Client()
     BUCKET_NAME = os.getenv("GCS_BUCKET_NAME", "houserite-property-images")
     bucket = storage_client.bucket(BUCKET_NAME)
-    USE_CLOUD_STORAGE = True
-    print("✅ Cloud Storage is available")
+    
+    # Test connection
+    try:
+        list(bucket.list_blobs(max_results=1))
+        USE_CLOUD_STORAGE = True
+        print(f"✅ Cloud Storage available - Bucket: {BUCKET_NAME}")
+    except Exception as gcs_test_error:
+        print(f"❌ CRITICAL: Cloud Storage bucket test failed: {gcs_test_error}")
+        print(f"   Bucket name: {BUCKET_NAME}")
+        print(f"   Error details: {type(gcs_test_error).__name__}")
+        USE_CLOUD_STORAGE = False
 except Exception as e:
-    print(f"⚠️  Cloud Storage not available: {e}")
+    print(f"❌ CRITICAL: Cloud Storage initialization failed: {e}")
+    print(f"   Error type: {type(e).__name__}")
+    print("⚠️  Local storage will be used, but files will be lost on container restart!")
     USE_CLOUD_STORAGE = False
 
 # Local fallback
@@ -60,54 +71,27 @@ async def upload_image(file: UploadFile = File(...), request: Request = None):
         unique_id = str(uuid.uuid4())[:8]
         new_filename = f"{timestamp}_{unique_id}{file_ext}"
         
-        if USE_CLOUD_STORAGE:
-            try:
-                # Upload to Google Cloud Storage
-                blob = bucket.blob(f"property_images/{new_filename}")
-                blob.upload_from_string(content, content_type=file.content_type or "image/jpeg")
-                blob.make_public()
-                image_url = blob.public_url
-                print(f"✅ Image uploaded to GCS: {new_filename}")
-            except Exception as gcs_error:
-                print(f"⚠️  GCS upload failed, falling back to local: {gcs_error}")
-                # Fallback to local storage
-                file_path = UPLOAD_DIR / new_filename
-                with open(file_path, "wb") as f:
-                    f.write(content)
-                
-                # Build URL
-                if "x-forwarded-host" in request.headers if request else False:
-                    scheme = request.headers.get("x-forwarded-proto", "https")
-                    host = request.headers.get("x-forwarded-host")
-                    base_url = f"{scheme}://{host}"
-                elif request:
-                    base_url = f"{request.url.scheme}://{request.url.netloc}"
-                else:
-                    base_url = API_BASE_URL
-                
-                image_url = f"{base_url}/api/v1/images/serve/{new_filename}"
-                print(f"✅ Image saved to local storage: {new_filename}")
-        else:
-            # Save to local filesystem
-            file_path = UPLOAD_DIR / new_filename
-            with open(file_path, "wb") as f:
-                f.write(content)
-            
-            # Build URL
-            if "x-forwarded-host" in request.headers if request else False:
-                scheme = request.headers.get("x-forwarded-proto", "https")
-                host = request.headers.get("x-forwarded-host")
-                base_url = f"{scheme}://{host}"
-            elif request:
-                base_url = f"{request.url.scheme}://{request.url.netloc}"
-            else:
-                base_url = API_BASE_URL
-            
-            image_url = f"{base_url}/api/v1/images/serve/{new_filename}"
-            print(f"✅ Image saved to local storage: {new_filename}")
+        if not USE_CLOUD_STORAGE:
+            raise HTTPException(
+                status_code=500,
+                detail="Cloud Storage not configured. Cannot upload images in production."
+            )
         
-        print(f"📸 Image URL: {image_url}")
-        return {"url": image_url, "filename": new_filename}
+        # Upload to Google Cloud Storage
+        try:
+            blob = bucket.blob(f"property_images/{new_filename}")
+            blob.upload_from_string(content, content_type=file.content_type or "image/jpeg")
+            blob.make_public()
+            image_url = blob.public_url
+            print(f"✅ Image uploaded to GCS: {new_filename}")
+            print(f"📸 Image URL: {image_url}")
+            return {"url": image_url, "filename": new_filename}
+        except Exception as gcs_error:
+            print(f"❌ Failed to upload to GCS: {gcs_error}")
+            raise HTTPException(
+                status_code=500,
+                detail=f"Failed to upload image: {str(gcs_error)}"
+            )
     
     except HTTPException:
         raise
@@ -118,54 +102,42 @@ async def upload_image(file: UploadFile = File(...), request: Request = None):
 
 @router.get("/serve/{filename}")
 async def serve_image(filename: str):
-    """Serve an uploaded image"""
+    """Serve an uploaded image from Cloud Storage"""
     try:
         # Security: validate filename
         if ".." in filename or "/" in filename:
             raise HTTPException(status_code=400, detail="Invalid filename")
         
-        if USE_CLOUD_STORAGE:
-            try:
-                # Try to serve from Cloud Storage
-                blob = bucket.blob(f"property_images/{filename}")
-                if not blob.exists():
-                    raise HTTPException(status_code=404, detail="Image not found in Cloud Storage")
-                
-                image_data = blob.download_as_bytes()
-                return StreamingResponse(
-                    BytesIO(image_data),
-                    media_type="image/jpeg",
-                    headers={"Cache-Control": "public, max-age=86400"}
-                )
-            except HTTPException:
-                raise
-            except Exception as gcs_error:
-                print(f"⚠️  GCS serve failed: {gcs_error}, falling back to local storage")
-                # Fallback to local if GCS fails
-                file_path = UPLOAD_DIR / filename
-                if file_path.exists():
-                    return FileResponse(
-                        file_path,
-                        media_type="image/jpeg",
-                        headers={"Cache-Control": "public, max-age=86400"}
-                    )
-                raise HTTPException(status_code=404, detail="Image not found")
-        else:
-            # Serve from local filesystem
+        if not USE_CLOUD_STORAGE:
+            print(f"⚠️  Cloud Storage not configured, attempting local fallback for {filename}")
+            # Try local as fallback only in development
             file_path = UPLOAD_DIR / filename
             if not file_path.exists():
-                raise HTTPException(status_code=404, detail="Image not found")
-            
+                raise HTTPException(status_code=404, detail="Image not found - Cloud Storage unavailable")
             return FileResponse(
                 file_path,
                 media_type="image/jpeg",
                 headers={"Cache-Control": "public, max-age=86400"}
             )
+        
+        # Serve from Cloud Storage (primary method)
+        blob = bucket.blob(f"property_images/{filename}")
+        if not blob.exists():
+            print(f"❌ Image not found in Cloud Storage: {filename}")
+            raise HTTPException(status_code=404, detail="Image not found")
+        
+        image_data = blob.download_as_bytes()
+        print(f"✅ Served image from Cloud Storage: {filename}")
+        return StreamingResponse(
+            BytesIO(image_data),
+            media_type="image/jpeg",
+            headers={"Cache-Control": "public, max-age=86400"}
+        )
     
     except HTTPException:
         raise
     except Exception as e:
-        print(f"❌ Error serving image: {e}")
+        print(f"❌ Error serving image {filename}: {e}")
         raise HTTPException(status_code=500, detail="Error serving image")
 
 

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'dart:convert';
 import 'package:intl/intl.dart';
 
@@ -12,14 +13,21 @@ class AdminBlogManagementPage extends StatefulWidget {
 
 class _AdminBlogManagementPageState extends State<AdminBlogManagementPage> {
   final String apiBaseUrl = 'https://houseapp-871194659701.europe-west1.run.app/api/v1';
+  final _secureStorage = const FlutterSecureStorage();
   
   List<dynamic> blogs = [];
   bool isLoading = true;
   String? errorMessage;
+  String? _token;
 
   @override
   void initState() {
     super.initState();
+    _loadTokenAndFetchBlogs();
+  }
+
+  Future<void> _loadTokenAndFetchBlogs() async {
+    _token = await _secureStorage.read(key: 'auth_token');
     _fetchBlogs();
   }
 
@@ -30,8 +38,16 @@ class _AdminBlogManagementPageState extends State<AdminBlogManagementPage> {
         errorMessage = null;
       });
 
+      if (_token == null) {
+        throw Exception('No authentication token found');
+      }
+
       final response = await http.get(
         Uri.parse('$apiBaseUrl/admin/blogs?limit=100'),
+        headers: {
+          'Authorization': 'Bearer $_token',
+          'Content-Type': 'application/json',
+        },
       );
 
       if (response.statusCode == 200) {
@@ -133,7 +149,10 @@ class _AdminBlogManagementPageState extends State<AdminBlogManagementPage> {
               try {
                 final response = await http.post(
                   Uri.parse('$apiBaseUrl/admin/blogs'),
-                  headers: {'Content-Type': 'application/json'},
+                  headers: {
+                    'Authorization': 'Bearer $_token',
+                    'Content-Type': 'application/json',
+                  },
                   body: jsonEncode(blogData),
                 );
 
@@ -175,6 +194,10 @@ class _AdminBlogManagementPageState extends State<AdminBlogManagementPage> {
               try {
                 final response = await http.delete(
                   Uri.parse('$apiBaseUrl/admin/blogs/$blogId'),
+                  headers: {
+                    'Authorization': 'Bearer $_token',
+                    'Content-Type': 'application/json',
+                  },
                 );
 
                 if (response.statusCode == 200) {

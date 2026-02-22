@@ -102,8 +102,9 @@ class _AdminBlogManagementPageState extends State<AdminBlogManagementPage> {
               TextField(
                 controller: contentController,
                 decoration: const InputDecoration(
-                  labelText: 'Content',
+                  labelText: 'Content (minimum 50 characters)',
                   border: OutlineInputBorder(),
+                  helperText: 'Write detailed content for your blog post',
                 ),
                 maxLines: 5,
               ),

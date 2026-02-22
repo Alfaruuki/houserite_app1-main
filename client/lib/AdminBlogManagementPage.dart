@@ -72,10 +72,57 @@ class _AdminBlogManagementPageState extends State<AdminBlogManagementPage> {
     final contentController = TextEditingController();
     String selectedCategory = 'buying';
 
+    _showBlogFormDialog(
+      title: 'Add New Blog Post',
+      titleController: titleController,
+      descriptionController: descriptionController,
+      contentController: contentController,
+      selectedCategory: selectedCategory,
+      onSubmit: () => _createBlog(
+        titleController.text,
+        descriptionController.text,
+        contentController.text,
+        selectedCategory,
+      ),
+    );
+  }
+
+  void _showEditBlogDialog(String blogId, Map<String, dynamic> blog) {
+    final titleController = TextEditingController(text: blog['title'] ?? '');
+    final descriptionController = TextEditingController(text: blog['description'] ?? '');
+    final contentController = TextEditingController(text: blog['content'] ?? '');
+    String selectedCategory = blog['category'] ?? 'buying';
+
+    _showBlogFormDialog(
+      title: 'Edit Blog Post',
+      titleController: titleController,
+      descriptionController: descriptionController,
+      contentController: contentController,
+      selectedCategory: selectedCategory,
+      onSubmit: () => _updateBlog(
+        blogId,
+        titleController.text,
+        descriptionController.text,
+        contentController.text,
+        selectedCategory,
+      ),
+    );
+  }
+
+  void _showBlogFormDialog({
+    required String title,
+    required TextEditingController titleController,
+    required TextEditingController descriptionController,
+    required TextEditingController contentController,
+    required String selectedCategory,
+    required Function onSubmit,
+  }) {
+    String category = selectedCategory;
+
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Add New Blog Post'),
+        title: Text(title),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -109,19 +156,21 @@ class _AdminBlogManagementPageState extends State<AdminBlogManagementPage> {
                 maxLines: 5,
               ),
               const SizedBox(height: 12),
-              DropdownButton<String>(
-                value: selectedCategory,
-                isExpanded: true,
-                items: const [
-                  DropdownMenuItem(value: 'buying', child: Text('Buying Guide')),
-                  DropdownMenuItem(value: 'investing', child: Text('Investment Tips')),
-                  DropdownMenuItem(value: 'neighborhoods', child: Text('Neighborhoods')),
-                ],
-                onChanged: (value) {
-                  if (value != null) {
-                    selectedCategory = value;
-                  }
-                },
+              StatefulBuilder(
+                builder: (context, setState) => DropdownButton<String>(
+                  value: category,
+                  isExpanded: true,
+                  items: const [
+                    DropdownMenuItem(value: 'buying', child: Text('Buying Guide')),
+                    DropdownMenuItem(value: 'investing', child: Text('Investment Tips')),
+                    DropdownMenuItem(value: 'neighborhoods', child: Text('Neighborhoods')),
+                  ],
+                  onChanged: (value) {
+                    setState(() {
+                      category = value ?? 'buying';
+                    });
+                  },
+                ),
               ),
             ],
           ),
@@ -132,53 +181,126 @@ class _AdminBlogManagementPageState extends State<AdminBlogManagementPage> {
             child: const Text('Cancel'),
           ),
           ElevatedButton(
-            onPressed: () async {
-              // Create blog post
-              final blogId = DateTime.now().millisecondsSinceEpoch.toString();
-              final blogData = {
-                'id': blogId,
-                'title': titleController.text,
-                'description': descriptionController.text,
-                'content': contentController.text,
-                'category': selectedCategory,
-                'author': 'Houserite Team',
-                'read_time': 5,
-                'is_published': true,
-                'tags': [],
-              };
-
-              try {
-                final response = await http.post(
-                  Uri.parse('$apiBaseUrl/admin/blogs'),
-                  headers: {
-                    'Authorization': 'Bearer $_token',
-                    'Content-Type': 'application/json',
-                  },
-                  body: jsonEncode(blogData),
-                );
-
-                if (response.statusCode == 201 || response.statusCode == 200) {
-                  Navigator.pop(context);
-                  _fetchBlogs();
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Blog post created successfully!')),
-                  );
-                } else {
-                  final errorBody = jsonDecode(response.body);
-                  throw Exception('Failed to create blog: ${response.statusCode} - ${errorBody.toString()}');
-                }
-              } catch (e) {
-                debugPrint('Blog creation error: ${e.toString()}');
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('Error: ${e.toString()}')),
-                );
-              }
+            onPressed: () {
+              Navigator.pop(context);
+              onSubmit();
             },
-            child: const Text('Create'),
+            child: Text(title.contains('Edit') ? 'Update' : 'Create'),
           ),
         ],
       ),
     );
+  }
+
+  Future<void> _createBlog(
+    String title,
+    String description,
+    String content,
+    String category,
+  ) async {
+    try {
+      // Validate content length
+      if (content.length < 50) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Content must be at least 50 characters')),
+        );
+        return;
+      }
+
+      final blogData = {
+        'title': title,
+        'description': description,
+        'content': content,
+        'category': category,
+        'author': 'Houserite Team',
+        'read_time': 5,
+        'is_published': true,
+        'tags': [],
+      };
+
+      final response = await http.post(
+        Uri.parse('$apiBaseUrl/admin/blogs'),
+        headers: {
+          'Authorization': 'Bearer $_token',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode(blogData),
+      );
+
+      if (response.statusCode == 201 || response.statusCode == 200) {
+        _fetchBlogs();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Blog post created successfully!')),
+          );
+        }
+      } else {
+        throw Exception('Failed to create blog: ${response.statusCode}');
+      }
+    } catch (e) {
+      debugPrint('Blog creation error: ${e.toString()}');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error: ${e.toString()}')),
+        );
+      }
+    }
+  }
+
+  Future<void> _updateBlog(
+    String blogId,
+    String title,
+    String description,
+    String content,
+    String category,
+  ) async {
+    try {
+      // Validate content length
+      if (content.length < 50) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Content must be at least 50 characters')),
+        );
+        return;
+      }
+
+      final blogData = {
+        'title': title,
+        'description': description,
+        'content': content,
+        'category': category,
+        'author': 'Houserite Team',
+        'read_time': 5,
+        'is_published': true,
+        'tags': [],
+      };
+
+      final response = await http.put(
+        Uri.parse('$apiBaseUrl/admin/blogs/$blogId'),
+        headers: {
+          'Authorization': 'Bearer $_token',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode(blogData),
+      );
+
+      if (response.statusCode == 200) {
+        _fetchBlogs();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Blog post updated successfully!')),
+          );
+        }
+      } else {
+        throw Exception('Failed to update blog: ${response.statusCode}');
+      }
+    } catch (e) {
+      debugPrint('Blog update error: ${e.toString()}');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error: ${e.toString()}')),
+        );
+      }
+    }
   }
 
   void _showDeleteBlogDialog(String blogId) {
@@ -329,12 +451,7 @@ class _AdminBlogManagementPageState extends State<AdminBlogManagementPage> {
                                 itemBuilder: (context) => [
                                   PopupMenuItem(
                                     child: const Text('Edit'),
-                                    onTap: () {
-                                      // TODO: Implement edit functionality
-                                      ScaffoldMessenger.of(context).showSnackBar(
-                                        const SnackBar(content: Text('Edit feature coming soon')),
-                                      );
-                                    },
+                                    onTap: () => _showEditBlogDialog(blog['id'], blog),
                                   ),
                                   PopupMenuItem(
                                     child: const Text('Delete', style: TextStyle(color: Colors.red)),

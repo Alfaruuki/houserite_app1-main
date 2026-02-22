@@ -163,9 +163,11 @@ class _AdminBlogManagementPageState extends State<AdminBlogManagementPage> {
                     const SnackBar(content: Text('Blog post created successfully!')),
                   );
                 } else {
-                  throw Exception('Failed to create blog');
+                  final errorBody = jsonDecode(response.body);
+                  throw Exception('Failed to create blog: ${response.statusCode} - ${errorBody.toString()}');
                 }
               } catch (e) {
+                debugPrint('Blog creation error: ${e.toString()}');
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(content: Text('Error: ${e.toString()}')),
                 );

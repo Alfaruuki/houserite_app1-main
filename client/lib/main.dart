@@ -29,6 +29,8 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
 import 'package:houseriteapp/Service/notification_service.dart';
+import 'package:app_links/app_links.dart';
+import 'dart:async';
 
 void main() async {
   debugPrint('🚀 App starting...');
@@ -79,12 +81,51 @@ class HouseriteAppState extends State<HouseriteApp> {
   bool _isLoading = true;
   String? _initialRoute;
   Map<String, dynamic>? _currentUser; // Store user data
+  late StreamSubscription _deepLinkSubscription;
+  final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
 
   @override
   void initState() {
     super.initState();
     // Check auth state asynchronously (non-blocking)
     _checkAuthState();
+    // Initialize deep link handling
+    _initDeepLinkListener();
+  }
+
+  void _initDeepLinkListener() {
+    // Listen for deep links from https://houserite.ng/property/{id}
+    final appLinks = AppLinks();
+    _deepLinkSubscription = appLinks.uriLinkStream.listen(
+      (uri) {
+        debugPrint('🔗 Deep link received: $uri');
+        _handleDeepLink(uri.toString());
+      },
+      onError: (err) {
+        debugPrint('Deep link error: $err');
+      },
+    );
+  }
+
+  void _handleDeepLink(String link) {
+    debugPrint('🔗 Deep link received: $link');
+    try {
+      final uri = Uri.parse(link);
+      // Check if it's a property link: houserite.ng/property/{propertyId}
+      if (uri.host.contains('houserite.ng') && uri.pathSegments.length == 2 && uri.pathSegments[0] == 'property') {
+        final propertyId = uri.pathSegments[1];
+        debugPrint('🏠 Navigating to property: $propertyId');
+        _navigatorKey.currentState?.pushNamed('/property/$propertyId');
+      }
+    } catch (e) {
+      debugPrint('❌ Error parsing deep link: $e');
+    }
+  }
+
+  @override
+  void dispose() {
+    _deepLinkSubscription.cancel();
+    super.dispose();
   }
 
   Future<void> _checkAuthState() async {
@@ -241,6 +282,7 @@ class HouseriteAppState extends State<HouseriteApp> {
             darkTheme: ThemeData.dark(),
             themeMode: themeProvider.themeMode,
             initialRoute: _initialRoute ?? '/',
+            navigatorKey: _navigatorKey,
             routes: {
               '/': (context) => const LandingPage(),
               '/login': (context) => LoginPage(
@@ -292,6 +334,32 @@ class HouseriteAppState extends State<HouseriteApp> {
               '/admin/content': (context) => const AdminContentManagementPage(),
             },
             onGenerateRoute: (settings) {
+              // Handle deep link route: /property/{propertyId}
+              if (settings.name != null && settings.name!.startsWith('/property/')) {
+                final propertyId = settings.name!.replaceFirst('/property/', '');
+                debugPrint('🔗 Handling deep link route for property: $propertyId');
+                return MaterialPageRoute(
+                  builder: (context) {
+                    // Navigate to home first, then open property detail
+                    // This ensures user is authenticated
+                    Future.delayed(Duration(milliseconds: 500), () {
+                      Navigator.pushNamed(
+                        context,
+                        '/apartmentDetail',
+                        arguments: {
+                          'propertyId': propertyId,
+                          'imageUrls': [],
+                          'price': 'Loading...',
+                          'description': 'Loading...',
+                          'location': 'Loading...',
+                          'title': 'Loading...',
+                        },
+                      );
+                    });
+                    return const HomePage();
+                  },
+                );
+              }
               if (settings.name == '/apartmentDetail') {
                 final args = settings.arguments as Map<String, dynamic>;
                 return MaterialPageRoute(

@@ -182,7 +182,7 @@ class _ApartmentDetailPageState extends State<ApartmentDetailPage> {
   }
 
   Future<void> _shareProperty() async {
-    const appUrl = 'https://houseriteapp.com';
+    const appUrl = 'https://houserite.ng';
     final deepLink = '$appUrl/property/${widget.propertyId}';
 
     final text = '🏡 Check out this property!\n\n'

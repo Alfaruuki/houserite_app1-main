@@ -41,7 +41,7 @@ ALLOWED_EXTENSIONS = {'.jpg', '.jpeg', '.png', '.gif', '.webp'}
 MAX_FILE_SIZE = 5 * 1024 * 1024  # 5MB
 
 # Get API base URL
-API_BASE_URL = os.getenv("API_BASE_URL", "https://houserite-app1-main-195491650631.europe-west4.run.app")
+API_BASE_URL = os.getenv("API_BASE_URL", "https://houseapp-871194659701.europe-west1.run.app")
 
 
 @router.post("/upload")
@@ -81,8 +81,9 @@ async def upload_image(file: UploadFile = File(...), request: Request = None):
         try:
             blob = bucket.blob(f"property_images/{new_filename}")
             blob.upload_from_string(content, content_type=file.content_type or "image/jpeg")
-            blob.make_public()
-            image_url = blob.public_url
+            # Don't call make_public() - uniform bucket-level access prevents legacy ACL
+            # Instead, serve through our backend endpoint which handles permissions
+            image_url = f"{API_BASE_URL}/api/v1/images/serve/{new_filename}"
             print(f"✅ Image uploaded to GCS: {new_filename}")
             print(f"📸 Image URL: {image_url}")
             return {"url": image_url, "filename": new_filename}

@@ -120,6 +120,12 @@ class _AdminDashboardState extends State<AdminDashboard> {
           ),
           _buildDashboardItem(
             context,
+            icon: Icons.article,
+            label: 'Blog',
+            route: '/admin/blog',
+          ),
+          _buildDashboardItem(
+            context,
             icon: Icons.analytics,
             label: 'Analytics',
             route: '/admin/analytics',

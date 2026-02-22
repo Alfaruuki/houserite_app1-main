@@ -1,0 +1,333 @@
+import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
+import 'package:intl/intl.dart';
+
+class AdminBlogManagementPage extends StatefulWidget {
+  const AdminBlogManagementPage({super.key});
+
+  @override
+  State<AdminBlogManagementPage> createState() => _AdminBlogManagementPageState();
+}
+
+class _AdminBlogManagementPageState extends State<AdminBlogManagementPage> {
+  final String apiBaseUrl = 'https://houseapp-871194659701.europe-west1.run.app/api/v1';
+  
+  List<dynamic> blogs = [];
+  bool isLoading = true;
+  String? errorMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchBlogs();
+  }
+
+  Future<void> _fetchBlogs() async {
+    try {
+      setState(() {
+        isLoading = true;
+        errorMessage = null;
+      });
+
+      final response = await http.get(
+        Uri.parse('$apiBaseUrl/blogs?limit=100'),
+      );
+
+      if (response.statusCode == 200) {
+        setState(() {
+          blogs = jsonDecode(response.body);
+          isLoading = false;
+        });
+      } else {
+        throw Exception('Failed to fetch blogs');
+      }
+    } catch (e) {
+      setState(() {
+        errorMessage = 'Error: ${e.toString()}';
+        isLoading = false;
+      });
+    }
+  }
+
+  void _showAddBlogDialog() {
+    final titleController = TextEditingController();
+    final descriptionController = TextEditingController();
+    final contentController = TextEditingController();
+    String selectedCategory = 'buying';
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Add New Blog Post'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: titleController,
+                decoration: const InputDecoration(
+                  labelText: 'Title',
+                  border: OutlineInputBorder(),
+                ),
+                maxLength: 500,
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: descriptionController,
+                decoration: const InputDecoration(
+                  labelText: 'Description',
+                  border: OutlineInputBorder(),
+                ),
+                maxLength: 1000,
+                maxLines: 3,
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: contentController,
+                decoration: const InputDecoration(
+                  labelText: 'Content',
+                  border: OutlineInputBorder(),
+                ),
+                maxLines: 5,
+              ),
+              const SizedBox(height: 12),
+              DropdownButton<String>(
+                value: selectedCategory,
+                isExpanded: true,
+                items: const [
+                  DropdownMenuItem(value: 'buying', child: Text('Buying Guide')),
+                  DropdownMenuItem(value: 'investing', child: Text('Investment Tips')),
+                  DropdownMenuItem(value: 'neighborhoods', child: Text('Neighborhoods')),
+                ],
+                onChanged: (value) {
+                  if (value != null) {
+                    selectedCategory = value;
+                  }
+                },
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              // Create blog post
+              final blogId = DateTime.now().millisecondsSinceEpoch.toString();
+              final blogData = {
+                'id': blogId,
+                'title': titleController.text,
+                'description': descriptionController.text,
+                'content': contentController.text,
+                'category': selectedCategory,
+                'author': 'Houserite Team',
+                'read_time': 5,
+                'is_published': true,
+                'tags': [],
+              };
+
+              try {
+                final response = await http.post(
+                  Uri.parse('$apiBaseUrl/blogs'),
+                  headers: {'Content-Type': 'application/json'},
+                  body: jsonEncode(blogData),
+                );
+
+                if (response.statusCode == 201 || response.statusCode == 200) {
+                  Navigator.pop(context);
+                  _fetchBlogs();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Blog post created successfully!')),
+                  );
+                } else {
+                  throw Exception('Failed to create blog');
+                }
+              } catch (e) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('Error: ${e.toString()}')),
+                );
+              }
+            },
+            child: const Text('Create'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showDeleteBlogDialog(String blogId) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete Blog Post'),
+        content: const Text('Are you sure you want to delete this blog post?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              try {
+                final response = await http.delete(
+                  Uri.parse('$apiBaseUrl/blogs/$blogId'),
+                );
+
+                if (response.statusCode == 200) {
+                  Navigator.pop(context);
+                  _fetchBlogs();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Blog post deleted!')),
+                  );
+                } else {
+                  throw Exception('Failed to delete blog');
+                }
+              } catch (e) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('Error: ${e.toString()}')),
+                );
+              }
+            },
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            child: const Text('Delete', style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Blog Management'),
+        elevation: 0,
+      ),
+      body: isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : errorMessage != null
+              ? Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(errorMessage!),
+                      const SizedBox(height: 16),
+                      ElevatedButton(
+                        onPressed: _fetchBlogs,
+                        child: const Text('Retry'),
+                      ),
+                    ],
+                  ),
+                )
+              : blogs.isEmpty
+                  ? Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(Icons.article_outlined, size: 64, color: Colors.grey),
+                          const SizedBox(height: 16),
+                          const Text('No blog posts yet'),
+                          const SizedBox(height: 16),
+                          ElevatedButton.icon(
+                            onPressed: _showAddBlogDialog,
+                            icon: const Icon(Icons.add),
+                            label: const Text('Add First Blog'),
+                          ),
+                        ],
+                      ),
+                    )
+                  : ListView(
+                      padding: const EdgeInsets.all(16),
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              '${blogs.length} Blog Posts',
+                              style: Theme.of(context).textTheme.titleLarge,
+                            ),
+                            ElevatedButton.icon(
+                              onPressed: _showAddBlogDialog,
+                              icon: const Icon(Icons.add),
+                              label: const Text('Add Post'),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        ...blogs.map((blog) {
+                          final createdDate = DateTime.parse(blog['created_at'] as String);
+                          final formattedDate = DateFormat('MMM dd, yyyy').format(createdDate);
+
+                          return Card(
+                            margin: const EdgeInsets.only(bottom: 12),
+                            child: ListTile(
+                              contentPadding: const EdgeInsets.all(16),
+                              title: Text(
+                                blog['title'] ?? 'Untitled',
+                                style: const TextStyle(fontWeight: FontWeight.bold),
+                              ),
+                              subtitle: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    blog['description'] ?? '',
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Wrap(
+                                    spacing: 8,
+                                    children: [
+                                      Chip(
+                                        label: Text(blog['category'] ?? 'uncategorized'),
+                                        backgroundColor: Colors.blue.shade100,
+                                      ),
+                                      Chip(
+                                        label: Text('$formattedDate'),
+                                        backgroundColor: Colors.grey.shade200,
+                                      ),
+                                      Chip(
+                                        label: Text('Views: ${blog['views_count'] ?? 0}'),
+                                        backgroundColor: Colors.green.shade100,
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                              trailing: PopupMenuButton(
+                                itemBuilder: (context) => [
+                                  PopupMenuItem(
+                                    child: const Text('Edit'),
+                                    onTap: () {
+                                      // TODO: Implement edit functionality
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        const SnackBar(content: Text('Edit feature coming soon')),
+                                      );
+                                    },
+                                  ),
+                                  PopupMenuItem(
+                                    child: const Text('Delete', style: TextStyle(color: Colors.red)),
+                                    onTap: () => _showDeleteBlogDialog(blog['id']),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        }).toList(),
+                      ],
+                    ),
+      floatingActionButton: !isLoading && blogs.isNotEmpty
+          ? FloatingActionButton.extended(
+              onPressed: _showAddBlogDialog,
+              icon: const Icon(Icons.add),
+              label: const Text('New Post'),
+            )
+          : null,
+    );
+  }
+}

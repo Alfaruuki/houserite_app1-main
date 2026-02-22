@@ -25,6 +25,7 @@ import 'package:houseriteapp/careerpage2.dart';
 import 'package:houseriteapp/PasswordResetScreen.dart';
 import 'package:houseriteapp/forgetPassword.dart';
 import 'package:houseriteapp/EnterCodeScreen.dart';
+import 'package:houseriteapp/AdminBlogManagementPage.dart';
 
 
 void main() async {
@@ -288,6 +289,7 @@ class _HouseriteAppState extends State<HouseriteApp> with WidgetsBindingObserver
               '/admin/analytics': (context) => const AdminAnalyticsPage(),
               '/admin/settings': (context) => const AdminSettingsPage(),
               '/admin/careers': (context) => const AdminCareersManagement(),
+              '/admin/blog': (context) => const AdminBlogManagementPage(),
             },
             onGenerateRoute: (settings) {
               if (settings.name == '/apartmentDetail') {

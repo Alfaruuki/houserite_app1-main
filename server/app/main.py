@@ -4,7 +4,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.responses import HTMLResponse, RedirectResponse
 from app.database import engine, get_db
 from app import models
-from app.api.v1.endpoints import auth, properties, images, users, careers, notifications, conversations, admin_conversations, admin_content
+from app.api.v1.endpoints import auth, properties, images, users, careers, notifications, conversations, admin_conversations, admin_content, blogs
 from pathlib import Path
 from sqlalchemy.orm import Session
 import logging
@@ -51,6 +51,7 @@ app.include_router(images.router, prefix="/api/v1")
 app.include_router(conversations.router, prefix="/api/v1")
 app.include_router(admin_conversations.router, prefix="/api/v1")
 app.include_router(admin_content.router)
+app.include_router(blogs.router, prefix="/api/v1")
 
 # Mount static files directory for serving images
 uploads_dir = Path("uploads/property_images")

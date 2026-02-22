@@ -105,3 +105,22 @@ class ContentManagement(Base):
     content_data = Column(JSON, nullable=False)  # Flexible JSON data storage
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class Blog(Base):
+    __tablename__ = "blogs"
+    
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    title = Column(String, nullable=False, index=True)
+    description = Column(String)
+    content = Column(String, nullable=False)
+    category = Column(String, nullable=False, index=True)  # 'buying', 'investing', 'neighborhoods', etc.
+    author = Column(String, nullable=False)
+    read_time = Column(Integer, default=5)
+    views_count = Column(Integer, default=0)
+    is_published = Column(Boolean, default=True, index=True)
+    tags = Column(ARRAY(String), default=[])
+    featured_image_url = Column(String, nullable=True)
+    slug = Column(String, unique=True, nullable=True, index=True)  # URL-friendly slug
+    created_at = Column(DateTime, default=datetime.utcnow, index=True)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)

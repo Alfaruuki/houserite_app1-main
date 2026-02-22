@@ -243,6 +243,12 @@ class _AdminDashboardState extends State<AdminDashboard> {
             label: 'Content',
             route: '/admin/content',
           ),
+          _buildDashboardItem(
+            context,
+            icon: Icons.book,
+            label: 'Blog Management',
+            route: '/admin/blog',
+          ),
         ],
       ),
       floatingActionButton: FloatingActionButton(

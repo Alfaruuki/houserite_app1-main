@@ -70,6 +70,7 @@ class _AdminBlogManagementPageState extends State<AdminBlogManagementPage> {
     final titleController = TextEditingController();
     final descriptionController = TextEditingController();
     final contentController = TextEditingController();
+    final imageController = TextEditingController();
     String selectedCategory = 'buying';
 
     _showBlogFormDialog(
@@ -77,12 +78,14 @@ class _AdminBlogManagementPageState extends State<AdminBlogManagementPage> {
       titleController: titleController,
       descriptionController: descriptionController,
       contentController: contentController,
+      imageController: imageController,
       selectedCategory: selectedCategory,
       onSubmit: () => _createBlog(
         titleController.text,
         descriptionController.text,
         contentController.text,
         selectedCategory,
+        imageController.text,
       ),
     );
   }
@@ -91,6 +94,7 @@ class _AdminBlogManagementPageState extends State<AdminBlogManagementPage> {
     final titleController = TextEditingController(text: blog['title'] ?? '');
     final descriptionController = TextEditingController(text: blog['description'] ?? '');
     final contentController = TextEditingController(text: blog['content'] ?? '');
+    final imageController = TextEditingController(text: blog['featured_image'] ?? '');
     String selectedCategory = blog['category'] ?? 'buying';
 
     _showBlogFormDialog(
@@ -98,6 +102,7 @@ class _AdminBlogManagementPageState extends State<AdminBlogManagementPage> {
       titleController: titleController,
       descriptionController: descriptionController,
       contentController: contentController,
+      imageController: imageController,
       selectedCategory: selectedCategory,
       onSubmit: () => _updateBlog(
         blogId,
@@ -105,6 +110,7 @@ class _AdminBlogManagementPageState extends State<AdminBlogManagementPage> {
         descriptionController.text,
         contentController.text,
         selectedCategory,
+        imageController.text,
       ),
     );
   }
@@ -114,6 +120,7 @@ class _AdminBlogManagementPageState extends State<AdminBlogManagementPage> {
     required TextEditingController titleController,
     required TextEditingController descriptionController,
     required TextEditingController contentController,
+    required TextEditingController imageController,
     required String selectedCategory,
     required Function onSubmit,
   }) {
@@ -154,6 +161,15 @@ class _AdminBlogManagementPageState extends State<AdminBlogManagementPage> {
                   helperText: 'Write detailed content for your blog post',
                 ),
                 maxLines: 5,
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: imageController,
+                decoration: const InputDecoration(
+                  labelText: 'Image URL (optional)',
+                  border: OutlineInputBorder(),
+                  helperText: 'Paste the URL of the featured image',
+                ),
               ),
               const SizedBox(height: 12),
               StatefulBuilder(
@@ -197,6 +213,7 @@ class _AdminBlogManagementPageState extends State<AdminBlogManagementPage> {
     String description,
     String content,
     String category,
+    String imageUrl,
   ) async {
     try {
       // Validate inputs
@@ -229,7 +246,7 @@ class _AdminBlogManagementPageState extends State<AdminBlogManagementPage> {
         'read_time': 5,
         'is_published': true,
         'tags': [],
-        'featured_image': null,
+        'featured_image': imageUrl.isNotEmpty ? imageUrl : null,
       };
 
       final response = await http.post(
@@ -268,6 +285,7 @@ class _AdminBlogManagementPageState extends State<AdminBlogManagementPage> {
     String description,
     String content,
     String category,
+    String imageUrl,
   ) async {
     try {
       // Validate inputs
@@ -300,7 +318,7 @@ class _AdminBlogManagementPageState extends State<AdminBlogManagementPage> {
         'read_time': 5,
         'is_published': true,
         'tags': [],
-        'featured_image': null,
+        'featured_image': imageUrl.isNotEmpty ? imageUrl : null,
       };
 
       final response = await http.put(

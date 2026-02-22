@@ -199,7 +199,19 @@ class _AdminBlogManagementPageState extends State<AdminBlogManagementPage> {
     String category,
   ) async {
     try {
-      // Validate content length
+      // Validate inputs
+      if (title.isEmpty || title.length < 5) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Title must be at least 5 characters')),
+        );
+        return;
+      }
+      if (description.isEmpty || description.length < 10) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Description must be at least 10 characters')),
+        );
+        return;
+      }
       if (content.length < 50) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Content must be at least 50 characters')),
@@ -208,6 +220,7 @@ class _AdminBlogManagementPageState extends State<AdminBlogManagementPage> {
       }
 
       final blogData = {
+        'id': DateTime.now().millisecondsSinceEpoch.toString(),
         'title': title,
         'description': description,
         'content': content,
@@ -216,6 +229,7 @@ class _AdminBlogManagementPageState extends State<AdminBlogManagementPage> {
         'read_time': 5,
         'is_published': true,
         'tags': [],
+        'featured_image': null,
       };
 
       final response = await http.post(
@@ -235,7 +249,8 @@ class _AdminBlogManagementPageState extends State<AdminBlogManagementPage> {
           );
         }
       } else {
-        throw Exception('Failed to create blog: ${response.statusCode}');
+        final errorBody = jsonDecode(response.body);
+        throw Exception('Failed to create blog: ${response.statusCode} - ${errorBody.toString()}');
       }
     } catch (e) {
       debugPrint('Blog creation error: ${e.toString()}');
@@ -255,7 +270,19 @@ class _AdminBlogManagementPageState extends State<AdminBlogManagementPage> {
     String category,
   ) async {
     try {
-      // Validate content length
+      // Validate inputs
+      if (title.isEmpty || title.length < 5) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Title must be at least 5 characters')),
+        );
+        return;
+      }
+      if (description.isEmpty || description.length < 10) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Description must be at least 10 characters')),
+        );
+        return;
+      }
       if (content.length < 50) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Content must be at least 50 characters')),
@@ -264,6 +291,7 @@ class _AdminBlogManagementPageState extends State<AdminBlogManagementPage> {
       }
 
       final blogData = {
+        'id': blogId,
         'title': title,
         'description': description,
         'content': content,
@@ -272,6 +300,7 @@ class _AdminBlogManagementPageState extends State<AdminBlogManagementPage> {
         'read_time': 5,
         'is_published': true,
         'tags': [],
+        'featured_image': null,
       };
 
       final response = await http.put(
@@ -291,7 +320,8 @@ class _AdminBlogManagementPageState extends State<AdminBlogManagementPage> {
           );
         }
       } else {
-        throw Exception('Failed to update blog: ${response.statusCode}');
+        final errorBody = jsonDecode(response.body);
+        throw Exception('Failed to update blog: ${response.statusCode} - ${errorBody.toString()}');
       }
     } catch (e) {
       debugPrint('Blog update error: ${e.toString()}');

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:firebase_storage/firebase_storage.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'package:intl/intl.dart';
@@ -310,7 +309,7 @@ class _AdminBlogManagementPageState extends State<AdminBlogManagementPage> {
 
       String? imageUrl;
       if (imageFile != null) {
-        imageUrl = await _uploadImageToFirebase(imageFile);
+        imageUrl = await _convertImageToBase64(imageFile);
       }
 
       final blogData = {
@@ -387,7 +386,7 @@ class _AdminBlogManagementPageState extends State<AdminBlogManagementPage> {
 
       String? imageUrl;
       if (imageFile != null) {
-        imageUrl = await _uploadImageToFirebase(imageFile);
+        imageUrl = await _convertImageToBase64(imageFile);
       }
 
       final blogData = {
@@ -433,23 +432,22 @@ class _AdminBlogManagementPageState extends State<AdminBlogManagementPage> {
     }
   }
 
-  Future<String?> _uploadImageToFirebase(XFile imageFile) async {
+  Future<String?> _convertImageToBase64(XFile imageFile) async {
     try {
-      final fileName = 'blog_images/${DateTime.now().millisecondsSinceEpoch}_${imageFile.name}';
       final file = File(imageFile.path);
+      final bytes = await file.readAsBytes();
+      final base64String = base64Encode(bytes);
       
-      final storageRef = FirebaseStorage.instance.ref().child(fileName);
-      await storageRef.putFile(file);
+      // Return as data URI
+      final dataUri = 'data:image/jpeg;base64,$base64String';
+      debugPrint('Image converted to base64, size: ${base64String.length} chars');
       
-      final downloadUrl = await storageRef.getDownloadURL();
-      debugPrint('Image uploaded successfully: $downloadUrl');
-      
-      return downloadUrl;
+      return dataUri;
     } catch (e) {
-      debugPrint('Image upload error: ${e.toString()}');
+      debugPrint('Image conversion error: ${e.toString()}');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to upload image: ${e.toString()}')),
+          SnackBar(content: Text('Failed to convert image: ${e.toString()}')),
         );
       }
       return null;

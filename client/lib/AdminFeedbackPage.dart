@@ -266,122 +266,126 @@ class _AdminFeedbackPageState extends State<AdminFeedbackPage> {
     final submittedBy = feedback['submitted_by'] ?? 'Anonymous';
     final createdAt = feedback['created_at'] ?? '';
     final status = feedback['status'] ?? 'new'; // new, reviewed, resolved
+    final feedbackId = feedback['id'];
 
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Header with rating and status
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 4),
-                      Row(
-                        children: [
-                          ..._buildStarRating(rating),
-                          const SizedBox(width: 8),
-                          Text(
-                            '$rating.0',
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w500,
-                              color: _getRatingColor(rating),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                _buildStatusChip(status),
-              ],
-            ),
-            const SizedBox(height: 12),
-
-            // Description
-            if (description.isNotEmpty)
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+      child: InkWell(
+        onTap: () => _showFeedbackDetail(feedback),
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Header with rating and status
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    description,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: Colors.grey[700],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            ..._buildStarRating(rating),
+                            const SizedBox(width: 8),
+                            Text(
+                              '$rating.0',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w500,
+                                color: _getRatingColor(rating),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 12),
+                  _buildStatusChip(status),
                 ],
               ),
+              const SizedBox(height: 12),
 
-            // Footer with metadata
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
+              // Description
+              if (description.isNotEmpty)
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'By: $submittedBy',
+                      description,
                       style: TextStyle(
-                        fontSize: 12,
-                        color: Colors.grey[600],
+                        fontSize: 13,
+                        color: Colors.grey[700],
                       ),
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    if (createdAt.isNotEmpty)
+                    const SizedBox(height: 12),
+                  ],
+                ),
+
+              // Footer with metadata
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Text(
-                        createdAt,
+                        'By: $submittedBy',
                         style: TextStyle(
                           fontSize: 12,
                           color: Colors.grey[600],
                         ),
                       ),
-                  ],
-                ),
-                PopupMenuButton(
-                  itemBuilder: (context) => [
-                    const PopupMenuItem(
-                      value: 'view',
-                      child: Text('View Details'),
-                    ),
-                    const PopupMenuItem(
-                      value: 'mark_reviewed',
-                      child: Text('Mark as Reviewed'),
-                    ),
-                    const PopupMenuItem(
-                      value: 'resolve',
-                      child: Text('Mark as Resolved'),
-                    ),
-                    const PopupMenuItem(
-                      value: 'delete',
-                      child: Text('Delete'),
-                    ),
-                  ],
-                  onSelected: (value) {
-                    _handleFeedbackAction(value, feedback);
-                  },
-                ),
-              ],
-            ),
-          ],
+                      if (createdAt.isNotEmpty)
+                        Text(
+                          createdAt,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey[600],
+                          ),
+                        ),
+                    ],
+                  ),
+                  PopupMenuButton(
+                    itemBuilder: (context) => [
+                      const PopupMenuItem(
+                        value: 'view',
+                        child: Text('View Details'),
+                      ),
+                      const PopupMenuItem(
+                        value: 'mark_reviewed',
+                        child: Text('Mark as Reviewed'),
+                      ),
+                      const PopupMenuItem(
+                        value: 'resolve',
+                        child: Text('Mark as Resolved'),
+                      ),
+                      const PopupMenuItem(
+                        value: 'delete',
+                        child: Text('Delete'),
+                      ),
+                    ],
+                    onSelected: (value) {
+                      _handleFeedbackAction(value, feedback);
+                    },
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );

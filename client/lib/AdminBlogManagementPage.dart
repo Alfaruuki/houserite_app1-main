@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:image_picker/image_picker.dart';
@@ -193,28 +194,46 @@ class _AdminBlogManagementPageState extends State<AdminBlogManagementPage> {
                       const SizedBox(height: 8),
                       if (currentImage != null)
                         Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            FutureBuilder<Uint8List>(
-                              future: currentImage!.readAsBytes(),
-                              builder: (context, snapshot) {
-                                if (snapshot.hasData) {
-                                  return Image.memory(
-                                    snapshot.data!,
+                            if (!kIsWeb)
+                              FutureBuilder<Uint8List>(
+                                future: currentImage!.readAsBytes(),
+                                builder: (context, snapshot) {
+                                  if (snapshot.hasData) {
+                                    return Image.memory(
+                                      snapshot.data!,
+                                      height: 150,
+                                      width: double.infinity,
+                                      fit: BoxFit.cover,
+                                    );
+                                  }
+                                  return Container(
                                     height: 150,
                                     width: double.infinity,
-                                    fit: BoxFit.cover,
+                                    color: Colors.grey[300],
+                                    child: const Center(
+                                      child: CircularProgressIndicator(),
+                                    ),
                                   );
-                                }
-                                return Container(
-                                  height: 150,
-                                  width: double.infinity,
-                                  color: Colors.grey[300],
-                                  child: const Center(
-                                    child: CircularProgressIndicator(),
+                                },
+                              ),
+                            if (kIsWeb)
+                              Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: Colors.green[50],
+                                  border: Border.all(color: Colors.green),
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                                child: Text(
+                                  '✓ Image selected: ${currentImage!.name}',
+                                  style: const TextStyle(
+                                    color: Colors.green,
+                                    fontWeight: FontWeight.bold,
                                   ),
-                                );
-                              },
-                            ),
+                                ),
+                              ),
                             const SizedBox(height: 8),
                             ElevatedButton(
                               onPressed: () {

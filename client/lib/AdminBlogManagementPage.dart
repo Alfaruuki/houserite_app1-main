@@ -4,6 +4,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:image_picker/image_picker.dart';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:intl/intl.dart';
 
 class AdminBlogManagementPage extends StatefulWidget {
@@ -193,11 +194,26 @@ class _AdminBlogManagementPageState extends State<AdminBlogManagementPage> {
                       if (currentImage != null)
                         Column(
                           children: [
-                            Image.file(
-                              File(currentImage!.path),
-                              height: 150,
-                              width: double.infinity,
-                              fit: BoxFit.cover,
+                            FutureBuilder<Uint8List>(
+                              future: currentImage!.readAsBytes(),
+                              builder: (context, snapshot) {
+                                if (snapshot.hasData) {
+                                  return Image.memory(
+                                    snapshot.data!,
+                                    height: 150,
+                                    width: double.infinity,
+                                    fit: BoxFit.cover,
+                                  );
+                                }
+                                return Container(
+                                  height: 150,
+                                  width: double.infinity,
+                                  color: Colors.grey[300],
+                                  child: const Center(
+                                    child: CircularProgressIndicator(),
+                                  ),
+                                );
+                              },
                             ),
                             const SizedBox(height: 8),
                             ElevatedButton(

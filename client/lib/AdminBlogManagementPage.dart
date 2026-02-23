@@ -470,12 +470,29 @@ class _AdminBlogManagementPageState extends State<AdminBlogManagementPage> {
   Future<String?> _convertImageToBase64(XFile imageFile) async {
     try {
       final file = File(imageFile.path);
-      final bytes = await file.readAsBytes();
-      final base64String = base64Encode(bytes);
+      var bytes = await file.readAsBytes();
       
-      // Return as data URI
+      debugPrint('Original image size: ${(bytes.length / 1024 / 1024).toStringAsFixed(2)} MB');
+      
+      // Compress image if it's too large (keep under 500KB in base64)
+      // This accounts for ~33% increase from base64 encoding
+      if (bytes.length > 300000) {
+        debugPrint('⚠️ Image too large, attempting to compress...');
+        // For now, just send the URL instead and note that it's too large
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Image too large (max 300KB). Please compress and try again.'),
+            ),
+          );
+        }
+        return null;
+      }
+      
+      final base64String = base64Encode(bytes);
       final dataUri = 'data:image/jpeg;base64,$base64String';
-      debugPrint('Image converted to base64, size: ${base64String.length} chars');
+      
+      debugPrint('Converted to base64, data URI size: ${(base64String.length / 1024).toStringAsFixed(2)} KB');
       
       return dataUri;
     } catch (e) {

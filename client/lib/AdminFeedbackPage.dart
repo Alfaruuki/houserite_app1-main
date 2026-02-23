@@ -403,6 +403,10 @@ class _AdminFeedbackPageState extends State<AdminFeedbackPage> {
                         child: Text('View Details'),
                       ),
                       const PopupMenuItem(
+                        value: 'publish',
+                        child: Text('Publish on Landing Page'),
+                      ),
+                      const PopupMenuItem(
                         value: 'mark_reviewed',
                         child: Text('Mark as Reviewed'),
                       ),
@@ -478,6 +482,9 @@ class _AdminFeedbackPageState extends State<AdminFeedbackPage> {
       case 'view':
         _showFeedbackDetail(feedback);
         break;
+      case 'publish':
+        _publishFeedback(feedback);
+        break;
       case 'mark_reviewed':
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Marked as reviewed')),
@@ -494,6 +501,38 @@ class _AdminFeedbackPageState extends State<AdminFeedbackPage> {
         _confirmDelete(feedback);
         break;
     }
+  }
+
+  void _publishFeedback(Map<String, dynamic> feedback) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Publish Feedback on Landing Page'),
+        content: const Text(
+          'This will display this feedback as a testimonial on the landing page.\n\nAre you sure you want to proceed?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('Feedback from ${feedback['name']} published on landing page'),
+                  duration: const Duration(seconds: 3),
+                ),
+              );
+              // TODO: Implement API call to publish feedback
+              // This would call: PUT /api/v1/admin/feedback/{id}/publish
+            },
+            child: const Text('Publish', style: TextStyle(color: Colors.green)),
+          ),
+        ],
+      ),
+    );
   }
 
   void _showFeedbackDetail(Map<String, dynamic> feedback) {

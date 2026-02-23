@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 import 'dart:convert';
+import 'dart:io';
 import 'package:intl/intl.dart';
 
 class AdminBlogManagementPage extends StatefulWidget {
@@ -14,6 +17,7 @@ class AdminBlogManagementPage extends StatefulWidget {
 class _AdminBlogManagementPageState extends State<AdminBlogManagementPage> {
   final String apiBaseUrl = 'https://houseapp-871194659701.europe-west1.run.app/api/v1';
   final _secureStorage = const FlutterSecureStorage();
+  final _imagePicker = ImagePicker();
   
   List<dynamic> blogs = [];
   bool isLoading = true;
@@ -70,23 +74,26 @@ class _AdminBlogManagementPageState extends State<AdminBlogManagementPage> {
     final titleController = TextEditingController();
     final descriptionController = TextEditingController();
     final contentController = TextEditingController();
-    final imageController = TextEditingController();
     String selectedCategory = 'buying';
+    XFile? selectedImage;
 
     _showBlogFormDialog(
       title: 'Add New Blog Post',
       titleController: titleController,
       descriptionController: descriptionController,
       contentController: contentController,
-      imageController: imageController,
       selectedCategory: selectedCategory,
+      selectedImage: selectedImage,
       onSubmit: () => _createBlog(
         titleController.text,
         descriptionController.text,
         contentController.text,
         selectedCategory,
-        imageController.text,
+        selectedImage,
       ),
+      onImageSelected: (image) {
+        selectedImage = image;
+      },
     );
   }
 
@@ -94,24 +101,28 @@ class _AdminBlogManagementPageState extends State<AdminBlogManagementPage> {
     final titleController = TextEditingController(text: blog['title'] ?? '');
     final descriptionController = TextEditingController(text: blog['description'] ?? '');
     final contentController = TextEditingController(text: blog['content'] ?? '');
-    final imageController = TextEditingController(text: blog['featured_image'] ?? '');
     String selectedCategory = blog['category'] ?? 'buying';
+    XFile? selectedImage;
 
     _showBlogFormDialog(
       title: 'Edit Blog Post',
       titleController: titleController,
       descriptionController: descriptionController,
       contentController: contentController,
-      imageController: imageController,
       selectedCategory: selectedCategory,
+      selectedImage: selectedImage,
+      existingImageUrl: blog['featured_image'],
       onSubmit: () => _updateBlog(
         blogId,
         titleController.text,
         descriptionController.text,
         contentController.text,
         selectedCategory,
-        imageController.text,
+        selectedImage,
       ),
+      onImageSelected: (image) {
+        selectedImage = image;
+      },
     );
   }
 
@@ -120,60 +131,121 @@ class _AdminBlogManagementPageState extends State<AdminBlogManagementPage> {
     required TextEditingController titleController,
     required TextEditingController descriptionController,
     required TextEditingController contentController,
-    required TextEditingController imageController,
     required String selectedCategory,
+    required XFile? selectedImage,
     required Function onSubmit,
+    required Function(XFile?) onImageSelected,
+    String? existingImageUrl,
   }) {
     String category = selectedCategory;
+    XFile? currentImage = selectedImage;
 
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(title),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: titleController,
-                decoration: const InputDecoration(
-                  labelText: 'Title',
-                  border: OutlineInputBorder(),
+      builder: (context) => StatefulBuilder(
+        builder: (context, setState) => AlertDialog(
+          title: Text(title),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: titleController,
+                  decoration: const InputDecoration(
+                    labelText: 'Title',
+                    border: OutlineInputBorder(),
+                  ),
+                  maxLength: 500,
                 ),
-                maxLength: 500,
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: descriptionController,
-                decoration: const InputDecoration(
-                  labelText: 'Description',
-                  border: OutlineInputBorder(),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: descriptionController,
+                  decoration: const InputDecoration(
+                    labelText: 'Description',
+                    border: OutlineInputBorder(),
+                  ),
+                  maxLength: 1000,
+                  maxLines: 3,
                 ),
-                maxLength: 1000,
-                maxLines: 3,
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: contentController,
-                decoration: const InputDecoration(
-                  labelText: 'Content (minimum 50 characters)',
-                  border: OutlineInputBorder(),
-                  helperText: 'Write detailed content for your blog post',
+                const SizedBox(height: 12),
+                TextField(
+                  controller: contentController,
+                  decoration: const InputDecoration(
+                    labelText: 'Content (minimum 50 characters)',
+                    border: OutlineInputBorder(),
+                    helperText: 'Write detailed content for your blog post',
+                  ),
+                  maxLines: 5,
                 ),
-                maxLines: 5,
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: imageController,
-                decoration: const InputDecoration(
-                  labelText: 'Image URL (optional)',
-                  border: OutlineInputBorder(),
-                  helperText: 'Paste the URL of the featured image',
+                const SizedBox(height: 12),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    border: Border.all(color: Colors.grey),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('Featured Image:',
+                          style: TextStyle(fontWeight: FontWeight.bold)),
+                      const SizedBox(height: 8),
+                      if (currentImage != null)
+                        Column(
+                          children: [
+                            Image.file(
+                              File(currentImage!.path),
+                              height: 150,
+                              width: double.infinity,
+                              fit: BoxFit.cover,
+                            ),
+                            const SizedBox(height: 8),
+                            ElevatedButton(
+                              onPressed: () {
+                                setState(() {
+                                  currentImage = null;
+                                });
+                                onImageSelected(null);
+                              },
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.red,
+                              ),
+                              child: const Text('Remove Image',
+                                  style: TextStyle(color: Colors.white)),
+                            ),
+                          ],
+                        )
+                      else if (existingImageUrl != null && existingImageUrl.isNotEmpty)
+                        Column(
+                          children: [
+                            Text('Current: $existingImageUrl',
+                                style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                            const SizedBox(height: 8),
+                          ],
+                        ),
+                      ElevatedButton.icon(
+                        onPressed: () async {
+                          final XFile? image = await _imagePicker.pickImage(
+                            source: ImageSource.gallery,
+                            maxWidth: 1920,
+                            maxHeight: 1080,
+                          );
+                          if (image != null) {
+                            setState(() {
+                              currentImage = image;
+                            });
+                            onImageSelected(image);
+                          }
+                        },
+                        icon: const Icon(Icons.image),
+                        label: const Text('Pick Image'),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: 12),
-              StatefulBuilder(
-                builder: (context, setState) => DropdownButton<String>(
+                const SizedBox(height: 12),
+                DropdownButton<String>(
                   value: category,
                   isExpanded: true,
                   items: const [
@@ -187,23 +259,23 @@ class _AdminBlogManagementPageState extends State<AdminBlogManagementPage> {
                     });
                   },
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.pop(context);
+                onSubmit();
+              },
+              child: Text(title.contains('Edit') ? 'Update' : 'Create'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.pop(context);
-              onSubmit();
-            },
-            child: Text(title.contains('Edit') ? 'Update' : 'Create'),
-          ),
-        ],
       ),
     );
   }
@@ -213,7 +285,7 @@ class _AdminBlogManagementPageState extends State<AdminBlogManagementPage> {
     String description,
     String content,
     String category,
-    String imageUrl,
+    XFile? imageFile,
   ) async {
     try {
       // Validate inputs
@@ -236,6 +308,11 @@ class _AdminBlogManagementPageState extends State<AdminBlogManagementPage> {
         return;
       }
 
+      String? imageUrl;
+      if (imageFile != null) {
+        imageUrl = await _uploadImageToFirebase(imageFile);
+      }
+
       final blogData = {
         'id': DateTime.now().millisecondsSinceEpoch.toString(),
         'title': title,
@@ -246,7 +323,7 @@ class _AdminBlogManagementPageState extends State<AdminBlogManagementPage> {
         'read_time': 5,
         'is_published': true,
         'tags': [],
-        'featured_image': imageUrl.isNotEmpty ? imageUrl : null,
+        'featured_image': imageUrl,
       };
 
       final response = await http.post(
@@ -285,7 +362,7 @@ class _AdminBlogManagementPageState extends State<AdminBlogManagementPage> {
     String description,
     String content,
     String category,
-    String imageUrl,
+    XFile? imageFile,
   ) async {
     try {
       // Validate inputs
@@ -308,6 +385,11 @@ class _AdminBlogManagementPageState extends State<AdminBlogManagementPage> {
         return;
       }
 
+      String? imageUrl;
+      if (imageFile != null) {
+        imageUrl = await _uploadImageToFirebase(imageFile);
+      }
+
       final blogData = {
         'id': blogId,
         'title': title,
@@ -318,7 +400,7 @@ class _AdminBlogManagementPageState extends State<AdminBlogManagementPage> {
         'read_time': 5,
         'is_published': true,
         'tags': [],
-        'featured_image': imageUrl.isNotEmpty ? imageUrl : null,
+        'featured_image': imageUrl,
       };
 
       final response = await http.put(
@@ -348,6 +430,29 @@ class _AdminBlogManagementPageState extends State<AdminBlogManagementPage> {
           SnackBar(content: Text('Error: ${e.toString()}')),
         );
       }
+    }
+  }
+
+  Future<String?> _uploadImageToFirebase(XFile imageFile) async {
+    try {
+      final fileName = 'blog_images/${DateTime.now().millisecondsSinceEpoch}_${imageFile.name}';
+      final file = File(imageFile.path);
+      
+      final storageRef = FirebaseStorage.instance.ref().child(fileName);
+      await storageRef.putFile(file);
+      
+      final downloadUrl = await storageRef.getDownloadURL();
+      debugPrint('Image uploaded successfully: $downloadUrl');
+      
+      return downloadUrl;
+    } catch (e) {
+      debugPrint('Image upload error: ${e.toString()}');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to upload image: ${e.toString()}')),
+        );
+      }
+      return null;
     }
   }
 

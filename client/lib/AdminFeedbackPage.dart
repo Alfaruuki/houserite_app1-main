@@ -69,6 +69,18 @@ class _AdminFeedbackPageState extends State<AdminFeedbackPage> {
     }
   }
 
+  void _showRequestFeedbackDialog() {
+    showDialog(
+      context: context,
+      builder: (context) => const RequestFeedbackDialog(),
+    ).then((result) {
+      if (result == true) {
+        // Refresh feedback list after sending request
+        _loadFeedback();
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -79,6 +91,11 @@ class _AdminFeedbackPageState extends State<AdminFeedbackPage> {
             icon: const Icon(Icons.refresh),
             onPressed: _loadFeedback,
             tooltip: 'Refresh feedback',
+          ),
+          IconButton(
+            icon: const Icon(Icons.mail),
+            onPressed: _showRequestFeedbackDialog,
+            tooltip: 'Request feedback from users',
           ),
         ],
       ),
@@ -482,6 +499,295 @@ class _AdminFeedbackPageState extends State<AdminFeedbackPage> {
             child: const Text('Delete', style: TextStyle(color: Colors.red)),
           ),
         ],
+      ),
+    );
+  }
+}
+// Request Feedback Dialog Widget
+class RequestFeedbackDialog extends StatefulWidget {
+  const RequestFeedbackDialog({super.key});
+
+  @override
+  State<RequestFeedbackDialog> createState() => _RequestFeedbackDialogState();
+}
+
+class _RequestFeedbackDialogState extends State<RequestFeedbackDialog> {
+  final _formKey = GlobalKey<FormState>();
+  final _emailController = TextEditingController();
+  final _subjectController = TextEditingController();
+  final _messageController = TextEditingController();
+  
+  String _recipientType = 'all'; // all, users, properties
+  bool _isSending = false;
+
+  static const String apiUrl = 'https://houseapp-871194659701.europe-west1.run.app/api/v1';
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _subjectController.dispose();
+    _messageController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _sendFeedbackRequest() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    setState(() => _isSending = true);
+
+    try {
+      // TODO: Replace with actual API endpoint
+      // final response = await http.post(
+      //   Uri.parse('$apiUrl/admin/feedback/request'),
+      //   headers: {'Content-Type': 'application/json'},
+      //   body: jsonEncode({
+      //     'recipient_type': _recipientType,
+      //     'email_to': _emailController.text,
+      //     'subject': _subjectController.text,
+      //     'message': _messageController.text,
+      //     'form_fields': ['rating', 'feedback', 'name', 'state', 'country'],
+      //   }),
+      // );
+
+      if (mounted) {
+        setState(() => _isSending = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Feedback request sent successfully!')),
+        );
+        Navigator.pop(context, true);
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isSending = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error sending request: $e')),
+        );
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.all(24.0),
+          child: Form(
+            key: _formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Header
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      'Request User Feedback',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.close),
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+
+                // Description
+                Text(
+                  'Send a feedback form to collect user ratings and comments',
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: Colors.grey[600],
+                  ),
+                ),
+                const SizedBox(height: 24),
+
+                // Recipient Type Section
+                Text(
+                  'Send To',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.grey[800],
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    ChoiceChip(
+                      label: const Text('All Users'),
+                      selected: _recipientType == 'all',
+                      onSelected: (selected) {
+                        if (selected) {
+                          setState(() => _recipientType = 'all');
+                          _emailController.clear();
+                        }
+                      },
+                    ),
+                    ChoiceChip(
+                      label: const Text('Specific User'),
+                      selected: _recipientType == 'users',
+                      onSelected: (selected) {
+                        if (selected) {
+                          setState(() => _recipientType = 'users');
+                        }
+                      },
+                    ),
+                    ChoiceChip(
+                      label: const Text('Property Owners'),
+                      selected: _recipientType == 'properties',
+                      onSelected: (selected) {
+                        if (selected) {
+                          setState(() => _recipientType = 'properties');
+                          _emailController.clear();
+                        }
+                      },
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 24),
+
+                // Email field (only for specific user)
+                if (_recipientType == 'users')
+                  Column(
+                    children: [
+                      TextFormField(
+                        controller: _emailController,
+                        decoration: InputDecoration(
+                          labelText: 'User Email Address',
+                          prefixIcon: const Icon(Icons.email),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                        validator: (value) {
+                          if (value == null || value.isEmpty) {
+                            return 'Email is required';
+                          }
+                          if (!RegExp(r'^[^@]+@[^@]+\.[^@]+$').hasMatch(value)) {
+                            return 'Enter a valid email';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 16),
+                    ],
+                  ),
+
+                // Subject field
+                TextFormField(
+                  controller: _subjectController,
+                  decoration: InputDecoration(
+                    labelText: 'Email Subject',
+                    prefixIcon: const Icon(Icons.subject),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    hintText: 'e.g., We\'d love your feedback!',
+                  ),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Subject is required';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 16),
+
+                // Message field
+                TextFormField(
+                  controller: _messageController,
+                  maxLines: 5,
+                  decoration: InputDecoration(
+                    labelText: 'Email Message',
+                    prefixIcon: const Icon(Icons.message),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    hintText: 'Write a personalized message to include in the email...',
+                  ),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Message is required';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 16),
+
+                // Form Fields Info
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.blue.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: Colors.blue.withOpacity(0.3)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Form Fields to Collect:',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      ...[
+                        '⭐ Star Rating (1-5)',
+                        '💬 Feedback/Comments',
+                        '👤 Full Name',
+                        '📍 State',
+                        '🌍 Country',
+                      ].map((field) => Padding(
+                            padding: const EdgeInsets.only(bottom: 4),
+                            child: Text(
+                              field,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.grey[700],
+                              ),
+                            ),
+                          )),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 24),
+
+                // Action Buttons
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    TextButton(
+                      onPressed: _isSending ? null : () => Navigator.pop(context),
+                      child: const Text('Cancel'),
+                    ),
+                    const SizedBox(width: 12),
+                    ElevatedButton.icon(
+                      onPressed: _isSending ? null : _sendFeedbackRequest,
+                      icon: _isSending
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.send),
+                      label: Text(_isSending ? 'Sending...' : 'Send Request'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

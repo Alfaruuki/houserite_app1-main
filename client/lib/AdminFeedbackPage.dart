@@ -40,24 +40,39 @@ class _AdminFeedbackPageState extends State<AdminFeedbackPage> {
 
     setState(() => _isLoading = true);
     try {
-      // TODO: Replace with actual API endpoint when available
-      // final response = await http.get(
-      //   Uri.parse('$apiUrl/admin/feedback'),
-      //   headers: {'Authorization': 'Bearer $_token'},
-      // );
-      // 
-      // if (response.statusCode == 200) {
-      //   final data = jsonDecode(response.body) as List;
-      //   // Process feedback data
-      // }
+      final response = await http.get(
+        Uri.parse('$apiUrl/admin/feedback?limit=100'),
+        headers: {'Authorization': 'Bearer $_token'},
+      );
 
-      // Placeholder data structure
-      setState(() {
-        _feedbackList = [];
-        _totalFeedback = 0;
-        _averageRating = 0.0;
-        _isLoading = false;
-      });
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body) as List;
+        
+        // Calculate average rating
+        double totalRating = 0;
+        for (var item in data) {
+          totalRating += (item['rating'] ?? 0);
+        }
+        double avgRating = data.isNotEmpty ? totalRating / data.length : 0.0;
+
+        if (mounted) {
+          setState(() {
+            _feedbackList = data.cast<Map<String, dynamic>>();
+            _totalFeedback = data.length;
+            _averageRating = avgRating;
+            _isLoading = false;
+          });
+        }
+      } else if (response.statusCode == 401) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Unauthorized. Please login again.')),
+          );
+          setState(() => _isLoading = false);
+        }
+      } else {
+        throw Exception('Failed to load feedback: ${response.statusCode}');
+      }
     } catch (e) {
       debugPrint('Error loading feedback: $e');
       if (mounted) {

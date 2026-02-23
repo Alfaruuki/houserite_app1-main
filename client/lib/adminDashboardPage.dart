@@ -21,6 +21,8 @@ class _AdminDashboardState extends State<AdminDashboard> {
   int _pendingUsersCount = 0;
   int _totalUsersCount = 0;
   int _unreadConversationsCount = 0;
+  int _feedbackCount = 0;
+  double _averageRating = 0.0;
   bool _isLoadingCounts = true;
 
   static const String apiUrl = 'https://houseapp-871194659701.europe-west1.run.app/api/v1';
@@ -98,6 +100,31 @@ class _AdminDashboardState extends State<AdminDashboard> {
       if (mounted) {
         setState(() => _isLoadingCounts = false);
       }
+    }
+    
+    // Load feedback/ratings (placeholder for future implementation)
+    await _loadFeedbackMetrics();
+  }
+
+  Future<void> _loadFeedbackMetrics() async {
+    // This will fetch feedback and ratings from the backend
+    // For now, we'll use placeholder values
+    try {
+      // TODO: Replace with actual API call when feedback endpoints are available
+      // final response = await http.get(
+      //   Uri.parse('$apiUrl/admin/feedback'),
+      //   headers: {'Authorization': 'Bearer $_token'},
+      // );
+      
+      // Placeholder values - update when backend is ready
+      if (mounted) {
+        setState(() {
+          _feedbackCount = 0; // Will be set from API
+          _averageRating = 0.0; // Will be set from API
+        });
+      }
+    } catch (e) {
+      debugPrint('Error loading feedback metrics: $e');
     }
   }
 
@@ -248,6 +275,13 @@ class _AdminDashboardState extends State<AdminDashboard> {
             icon: Icons.book,
             label: 'Blog Management',
             route: '/admin/blog',
+          ),
+          _buildDashboardItem(
+            context,
+            icon: Icons.star_rate,
+            label: 'Feedback & Ratings',
+            route: '/admin/feedback',
+            badgeCount: _feedbackCount,
           ),
         ],
       ),

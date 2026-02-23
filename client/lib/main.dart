@@ -23,6 +23,7 @@ import 'package:houseriteapp/MessagesPage.dart';
 import 'package:houseriteapp/AdminCareersManagementPage.dart';
 import 'package:houseriteapp/careerpage2.dart';
 import 'package:houseriteapp/AdminBlogManagementPage.dart';
+import 'package:houseriteapp/AdminFeedbackPage.dart';
 import 'package:houseriteapp/features/auth/view/pages/forgetPassword.dart';
 import 'package:houseriteapp/features/auth/view/pages/EnterCodeScreen.dart';
 import 'package:houseriteapp/features/auth/view/pages/PasswordResetScreen.dart';
@@ -334,6 +335,7 @@ class HouseriteAppState extends State<HouseriteApp> {
               '/admin/careers': (context) => const AdminCareersManagement(),
               '/admin/content': (context) => const AdminContentManagementPage(),
               '/admin/blog': (context) => const AdminBlogManagementPage(),
+              '/admin/feedback': (context) => const AdminFeedbackPage(),
             },
             onGenerateRoute: (settings) {
               // Handle deep link route: /property/{propertyId}

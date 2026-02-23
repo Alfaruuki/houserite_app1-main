@@ -136,6 +136,22 @@ class BroadcastNotificationRequest(BaseModel):
     notification_type: str = Field(..., pattern="^(newsletter|system_alert)$")
     data: Optional[dict] = None
 
+# Newsletter schemas
+class NewsletterSubscriberBase(BaseModel):
+    email: EmailStr
+    name: Optional[str] = Field(None, max_length=100)
+
+class NewsletterSubscriberCreate(NewsletterSubscriberBase):
+    pass
+
+class NewsletterSubscriberResponse(NewsletterSubscriberBase):
+    id: UUID
+    is_active: bool
+    subscribed_at: datetime
+    
+    class Config:
+        from_attributes = True
+
 class PropertyListResponse(BaseModel):
     id: UUID
     title: str

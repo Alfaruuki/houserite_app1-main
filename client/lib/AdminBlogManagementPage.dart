@@ -4,7 +4,6 @@ import 'package:http/http.dart' as http;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:image_picker/image_picker.dart';
 import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
 import 'package:intl/intl.dart';
 
@@ -469,37 +468,78 @@ class _AdminBlogManagementPageState extends State<AdminBlogManagementPage> {
 
   Future<String?> _convertImageToBase64(XFile imageFile) async {
     try {
-      final file = File(imageFile.path);
-      var bytes = await file.readAsBytes();
+      debugPrint('🖼️ Starting image conversion...');
+      debugPrint('📁 Image path: ${imageFile.path}');
+      debugPrint('📝 Image name: ${imageFile.name}');
+      debugPrint('📊 Image MIME type: ${imageFile.mimeType}');
       
-      debugPrint('Original image size: ${(bytes.length / 1024 / 1024).toStringAsFixed(2)} MB');
-      
-      // Compress image if it's too large (keep under 500KB in base64)
-      // This accounts for ~33% increase from base64 encoding
-      if (bytes.length > 300000) {
-        debugPrint('⚠️ Image too large, attempting to compress...');
-        // For now, just send the URL instead and note that it's too large
+      // Read the file bytes
+      Uint8List bytes;
+      try {
+        bytes = await imageFile.readAsBytes();
+      } catch (e) {
+        debugPrint('❌ Failed to read file bytes: $e');
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('Image too large (max 300KB). Please compress and try again.'),
+              content: Text('Unable to read image file. Please try another image.'),
             ),
           );
         }
         return null;
       }
       
-      final base64String = base64Encode(bytes);
-      final dataUri = 'data:image/jpeg;base64,$base64String';
+      debugPrint('📦 Original image size: ${(bytes.length / 1024).toStringAsFixed(2)} KB');
       
-      debugPrint('Converted to base64, data URI size: ${(base64String.length / 1024).toStringAsFixed(2)} KB');
+      // Check image size (max 300KB uncompressed)
+      if (bytes.length > 300000) {
+        debugPrint('⚠️ Image too large (${(bytes.length / 1024 / 1024).toStringAsFixed(2)} MB)');
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Image too large (max 300KB). Please compress and try again.'),
+              duration: Duration(seconds: 3),
+            ),
+          );
+        }
+        return null;
+      }
+      
+      // Convert to base64
+      String base64String;
+      try {
+        base64String = base64Encode(bytes);
+        debugPrint('✅ Base64 encoded successfully');
+        debugPrint('📐 Base64 string size: ${(base64String.length / 1024).toStringAsFixed(2)} KB');
+      } catch (e) {
+        debugPrint('❌ Failed to encode to base64: $e');
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Failed to encode image: $e')),
+          );
+        }
+        return null;
+      }
+      
+      // Determine MIME type
+      String mimeType = imageFile.mimeType ?? 'image/jpeg';
+      if (!mimeType.startsWith('image/')) {
+        mimeType = 'image/jpeg';
+      }
+      
+      final dataUri = 'data:$mimeType;base64,$base64String';
+      debugPrint('✅ Image converted to data URI successfully');
       
       return dataUri;
     } catch (e) {
-      debugPrint('Image conversion error: ${e.toString()}');
+      debugPrint('❌ Unexpected error during image conversion: ${e.toString()}');
+      debugPrint('Stack trace: ${StackTrace.current}');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to convert image: ${e.toString()}')),
+          SnackBar(
+            content: Text('Error: ${e.toString()}'),
+            duration: const Duration(seconds: 3),
+          ),
         );
       }
       return null;

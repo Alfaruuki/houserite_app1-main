@@ -536,31 +536,47 @@ class _RequestFeedbackDialogState extends State<RequestFeedbackDialog> {
     setState(() => _isSending = true);
 
     try {
-      // TODO: Replace with actual API endpoint
-      // final response = await http.post(
-      //   Uri.parse('$apiUrl/admin/feedback/request'),
-      //   headers: {'Content-Type': 'application/json'},
-      //   body: jsonEncode({
-      //     'recipient_type': _recipientType,
-      //     'email_to': _emailController.text,
-      //     'subject': _subjectController.text,
-      //     'message': _messageController.text,
-      //     'form_fields': ['rating', 'feedback', 'name', 'state', 'country'],
-      //   }),
-      // );
+      // Get auth token
+      final token = await FlutterSecureStorage().read(key: 'auth_token');
+      
+      if (token == null) {
+        throw Exception('User not authenticated');
+      }
 
-      if (mounted) {
-        setState(() => _isSending = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Feedback request sent successfully!')),
-        );
-        Navigator.pop(context, true);
+      final response = await http.post(
+        Uri.parse('$apiUrl/admin/feedback/request'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+        body: jsonEncode({
+          'recipient_type': _recipientType,
+          'recipient_email': _emailController.text.isNotEmpty ? _emailController.text : null,
+          'subject': _subjectController.text,
+          'message': _messageController.text,
+        }),
+      );
+
+      if (response.statusCode == 200) {
+        if (mounted) {
+          setState(() => _isSending = false);
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Feedback request sent successfully! Check logs if email not received.'),
+              duration: Duration(seconds: 4),
+            ),
+          );
+          Navigator.pop(context, true);
+        }
+      } else {
+        final errorData = jsonDecode(response.body);
+        throw Exception(errorData['detail'] ?? 'Failed to send feedback request');
       }
     } catch (e) {
       if (mounted) {
         setState(() => _isSending = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error sending request: $e')),
+          SnackBar(content: Text('Error: $e')),
         );
       }
     }

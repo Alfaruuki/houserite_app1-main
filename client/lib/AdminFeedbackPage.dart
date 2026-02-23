@@ -261,9 +261,11 @@ class _AdminFeedbackPageState extends State<AdminFeedbackPage> {
 
   Widget _buildFeedbackCard(Map<String, dynamic> feedback) {
     final rating = feedback['rating'] ?? 0;
-    final title = feedback['title'] ?? 'Feedback';
-    final description = feedback['description'] ?? '';
-    final submittedBy = feedback['submitted_by'] ?? 'Anonymous';
+    final feedbackText = feedback['feedback_text'] ?? 'No feedback provided';
+    final name = feedback['name'] ?? 'Anonymous';
+    final state = feedback['state'] ?? '';
+    final country = feedback['country'] ?? '';
+    final email = feedback['submitted_by_email'] ?? '';
     final createdAt = feedback['created_at'] ?? '';
     final status = feedback['status'] ?? 'new'; // new, reviewed, resolved
     final feedbackId = feedback['id'];
@@ -285,16 +287,7 @@ class _AdminFeedbackPageState extends State<AdminFeedbackPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          title,
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: 4),
+                        // Star rating
                         Row(
                           children: [
                             ..._buildStarRating(rating),
@@ -317,47 +310,91 @@ class _AdminFeedbackPageState extends State<AdminFeedbackPage> {
               ),
               const SizedBox(height: 12),
 
-              // Description
-              if (description.isNotEmpty)
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      description,
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: Colors.grey[700],
-                      ),
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 12),
-                  ],
-                ),
-
-              // Footer with metadata
+              // User Information
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'By: $submittedBy',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Colors.grey[600],
-                        ),
-                      ),
-                      if (createdAt.isNotEmpty)
+                  Expanded(
+                    flex: 2,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
                         Text(
-                          createdAt,
+                          'From: $name',
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          email,
                           style: TextStyle(
                             fontSize: 12,
                             color: Colors.grey[600],
                           ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                    ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    flex: 1,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          state,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey[600],
+                          ),
+                          textAlign: TextAlign.end,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        Text(
+                          country,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey[600],
+                          ),
+                          textAlign: TextAlign.end,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+
+              // Feedback text
+              Text(
+                feedbackText,
+                style: TextStyle(
+                  fontSize: 13,
+                  color: Colors.grey[700],
+                ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 12),
+
+              // Footer with timestamp and menu
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    createdAt,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: Colors.grey[500],
+                    ),
                   ),
                   PopupMenuButton(
                     itemBuilder: (context) => [
@@ -463,25 +500,66 @@ class _AdminFeedbackPageState extends State<AdminFeedbackPage> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(feedback['title'] ?? 'Feedback Details'),
+        title: const Text('Feedback Details'),
         content: SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                'Rating: ${feedback['rating']} ⭐',
-                style: const TextStyle(fontWeight: FontWeight.bold),
+              // Rating
+              Row(
+                children: [
+                  const Text('Rating: '),
+                  ..._buildStarRating(feedback['rating'] ?? 0),
+                  const SizedBox(width: 8),
+                  Text(
+                    '${feedback['rating']}.0',
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+
+              // Submitter Information
+              _buildDetailRow('Name:', feedback['name'] ?? 'N/A'),
+              _buildDetailRow('Email:', feedback['submitted_by_email'] ?? 'N/A'),
+              _buildDetailRow('State:', feedback['state'] ?? 'N/A'),
+              _buildDetailRow('Country:', feedback['country'] ?? 'N/A'),
+              const SizedBox(height: 12),
+
+              // Feedback Text
+              const Text(
+                'Feedback:',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+              ),
+              const SizedBox(height: 8),
+              Container(
+                width: double.maxFinite,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  border: Border.all(color: Colors.grey[300]!),
+                  borderRadius: BorderRadius.circular(8),
+                  color: Colors.grey[50],
+                ),
+                child: Text(
+                  feedback['feedback_text'] ?? 'No feedback provided',
+                  style: const TextStyle(fontSize: 13, height: 1.5),
+                ),
               ),
               const SizedBox(height: 12),
-              Text(
-                'Submitted by: ${feedback['submitted_by'] ?? 'Anonymous'}',
-                style: TextStyle(color: Colors.grey[600], fontSize: 12),
+
+              // Status and Timestamps
+              _buildDetailRow(
+                'Status:',
+                feedback['status']?.toString().toUpperCase() ?? 'NEW',
               ),
-              const SizedBox(height: 12),
-              Text(
-                feedback['description'] ?? 'No description provided',
-                style: const TextStyle(fontSize: 14),
+              _buildDetailRow(
+                'Submitted:',
+                feedback['created_at']?.toString() ?? 'N/A',
+              ),
+              _buildDetailRow(
+                'Updated:',
+                feedback['updated_at']?.toString() ?? 'N/A',
               ),
             ],
           ),
@@ -490,6 +568,32 @@ class _AdminFeedbackPageState extends State<AdminFeedbackPage> {
           TextButton(
             onPressed: () => Navigator.pop(context),
             child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDetailRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8.0),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 80,
+            child: Text(
+              label,
+              style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 12),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              value,
+              style: TextStyle(color: Colors.grey[700], fontSize: 12),
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
         ],
       ),

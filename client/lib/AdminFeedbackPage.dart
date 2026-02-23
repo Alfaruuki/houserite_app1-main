@@ -402,10 +402,16 @@ class _AdminFeedbackPageState extends State<AdminFeedbackPage> {
                         value: 'view',
                         child: Text('View Details'),
                       ),
-                      const PopupMenuItem(
-                        value: 'publish',
-                        child: Text('Publish on Landing Page'),
-                      ),
+                      if (!(feedback['is_published'] ?? false))
+                        const PopupMenuItem(
+                          value: 'publish',
+                          child: Text('Publish on Landing Page'),
+                        ),
+                      if (feedback['is_published'] ?? false)
+                        const PopupMenuItem(
+                          value: 'unpublish',
+                          child: Text('Unpublish from Landing Page'),
+                        ),
                       const PopupMenuItem(
                         value: 'mark_reviewed',
                         child: Text('Mark as Reviewed'),
@@ -485,6 +491,9 @@ class _AdminFeedbackPageState extends State<AdminFeedbackPage> {
       case 'publish':
         _publishFeedback(feedback);
         break;
+      case 'unpublish':
+        _unpublishFeedback(feedback);
+        break;
       case 'mark_reviewed':
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Marked as reviewed')),
@@ -517,18 +526,144 @@ class _AdminFeedbackPageState extends State<AdminFeedbackPage> {
             child: const Text('Cancel'),
           ),
           TextButton(
-            onPressed: () {
+            onPressed: () async {
               Navigator.pop(context);
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text('Feedback from ${feedback['name']} published on landing page'),
-                  duration: const Duration(seconds: 3),
-                ),
-              );
-              // TODO: Implement API call to publish feedback
-              // This would call: PUT /api/v1/admin/feedback/{id}/publish
+              
+              try {
+                // Get auth token
+                final token = await FlutterSecureStorage().read(key: 'auth_token');
+                
+                if (token == null) {
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Authentication required. Please login again.')),
+                    );
+                  }
+                  return;
+                }
+                
+                final feedbackId = feedback['id'];
+                final response = await http.put(
+                  Uri.parse('$apiUrl/admin/feedback/$feedbackId/publish'),
+                  headers: {
+                    'Authorization': 'Bearer $token',
+                    'Content-Type': 'application/json',
+                  },
+                );
+                
+                if (response.statusCode == 200) {
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('✅ Feedback from ${feedback['name']} published on landing page'),
+                        duration: const Duration(seconds: 3),
+                        backgroundColor: Colors.green,
+                      ),
+                    );
+                    // Refresh feedback list
+                    _loadFeedback();
+                  }
+                } else if (response.statusCode == 401) {
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Unauthorized. Please login again.')),
+                    );
+                  }
+                } else {
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('Error: ${response.statusCode}')),
+                    );
+                  }
+                }
+              } catch (e) {
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Error publishing feedback: $e')),
+                  );
+                }
+              }
             },
             child: const Text('Publish', style: TextStyle(color: Colors.green)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _unpublishFeedback(Map<String, dynamic> feedback) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Unpublish Feedback'),
+        content: const Text(
+          'This will remove this feedback from the landing page testimonials.\n\nAre you sure?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () async {
+              Navigator.pop(context);
+              
+              try {
+                // Get auth token
+                final token = await FlutterSecureStorage().read(key: 'auth_token');
+                
+                if (token == null) {
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Authentication required. Please login again.')),
+                    );
+                  }
+                  return;
+                }
+                
+                final feedbackId = feedback['id'];
+                final response = await http.put(
+                  Uri.parse('$apiUrl/admin/feedback/$feedbackId/unpublish'),
+                  headers: {
+                    'Authorization': 'Bearer $token',
+                    'Content-Type': 'application/json',
+                  },
+                );
+                
+                if (response.statusCode == 200) {
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('✅ Feedback from ${feedback['name']} removed from landing page'),
+                        duration: const Duration(seconds: 3),
+                        backgroundColor: Colors.orange,
+                      ),
+                    );
+                    // Refresh feedback list
+                    _loadFeedback();
+                  }
+                } else if (response.statusCode == 401) {
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Unauthorized. Please login again.')),
+                    );
+                  }
+                } else {
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('Error: ${response.statusCode}')),
+                    );
+                  }
+                }
+              } catch (e) {
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Error unpublishing feedback: $e')),
+                  );
+                }
+              }
+            },
+            child: const Text('Unpublish', style: TextStyle(color: Colors.red)),
           ),
         ],
       ),
@@ -591,6 +726,10 @@ class _AdminFeedbackPageState extends State<AdminFeedbackPage> {
               _buildDetailRow(
                 'Status:',
                 feedback['status']?.toString().toUpperCase() ?? 'NEW',
+              ),
+              _buildDetailRow(
+                'Published:',
+                (feedback['is_published'] ?? false) ? '✅ Yes' : '❌ No',
               ),
               _buildDetailRow(
                 'Submitted:',

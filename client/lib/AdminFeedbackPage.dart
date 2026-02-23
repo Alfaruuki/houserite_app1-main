@@ -529,13 +529,16 @@ class _AdminFeedbackPageState extends State<AdminFeedbackPage> {
             onPressed: () async {
               Navigator.pop(context);
               
+              // Save messenger reference before async operations
+              final messenger = ScaffoldMessenger.of(context);
+              
               try {
                 // Get auth token
                 final token = await FlutterSecureStorage().read(key: 'auth_token');
                 
                 if (token == null) {
                   if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
+                    messenger.showSnackBar(
                       const SnackBar(content: Text('Authentication required. Please login again.')),
                     );
                   }
@@ -553,7 +556,7 @@ class _AdminFeedbackPageState extends State<AdminFeedbackPage> {
                 
                 if (response.statusCode == 200) {
                   if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
+                    messenger.showSnackBar(
                       SnackBar(
                         content: Text('✅ Feedback from ${feedback['name']} published on landing page'),
                         duration: const Duration(seconds: 3),
@@ -565,20 +568,20 @@ class _AdminFeedbackPageState extends State<AdminFeedbackPage> {
                   }
                 } else if (response.statusCode == 401) {
                   if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
+                    messenger.showSnackBar(
                       const SnackBar(content: Text('Unauthorized. Please login again.')),
                     );
                   }
                 } else {
                   if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
+                    messenger.showSnackBar(
                       SnackBar(content: Text('Error: ${response.statusCode}')),
                     );
                   }
                 }
               } catch (e) {
                 if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
+                  messenger.showSnackBar(
                     SnackBar(content: Text('Error publishing feedback: $e')),
                   );
                 }
@@ -608,13 +611,16 @@ class _AdminFeedbackPageState extends State<AdminFeedbackPage> {
             onPressed: () async {
               Navigator.pop(context);
               
+              // Save messenger reference before async operations
+              final messenger = ScaffoldMessenger.of(context);
+              
               try {
                 // Get auth token
                 final token = await FlutterSecureStorage().read(key: 'auth_token');
                 
                 if (token == null) {
                   if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
+                    messenger.showSnackBar(
                       const SnackBar(content: Text('Authentication required. Please login again.')),
                     );
                   }
@@ -632,7 +638,7 @@ class _AdminFeedbackPageState extends State<AdminFeedbackPage> {
                 
                 if (response.statusCode == 200) {
                   if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
+                    messenger.showSnackBar(
                       SnackBar(
                         content: Text('✅ Feedback from ${feedback['name']} removed from landing page'),
                         duration: const Duration(seconds: 3),
@@ -644,20 +650,20 @@ class _AdminFeedbackPageState extends State<AdminFeedbackPage> {
                   }
                 } else if (response.statusCode == 401) {
                   if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
+                    messenger.showSnackBar(
                       const SnackBar(content: Text('Unauthorized. Please login again.')),
                     );
                   }
                 } else {
                   if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
+                    messenger.showSnackBar(
                       SnackBar(content: Text('Error: ${response.statusCode}')),
                     );
                   }
                 }
               } catch (e) {
                 if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
+                  messenger.showSnackBar(
                     SnackBar(content: Text('Error unpublishing feedback: $e')),
                   );
                 }

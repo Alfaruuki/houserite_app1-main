@@ -4,6 +4,7 @@ import 'package:houseriteapp/apartmentDetailPage.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:intl/intl.dart';
 import 'package:houseriteapp/Service/api_service.dart';
+import 'dart:convert';
 
 class SavedPage extends StatelessWidget {
   final Map<String, bool> favorites;
@@ -162,33 +163,48 @@ class SavedPage extends StatelessWidget {
               borderRadius: const BorderRadius.horizontal(
                 left: Radius.circular(12),
               ),
-              child: imagePath.startsWith('http')
-                  ? CachedNetworkImage(
-                imageUrl: imagePath,
-                width: 120,
-                height: 120,
-                fit: BoxFit.cover,
-                placeholder: (context, url) => Container(
-                  color: Colors.grey[200],
-                  child: const Icon(Icons.home, color: Colors.grey),
-                ),
-                errorWidget: (context, url, error) => Container(
-                  color: Colors.grey[200],
-                  child: const Icon(Icons.error, color: Colors.grey),
-                ),
-              )
+              child: imagePath.startsWith('http') || imagePath.startsWith('data:image')
+                  ? imagePath.startsWith('data:image')
+                      ? Image.memory(
+                          const Base64Decoder().convert(
+                            imagePath.split(',')[1],
+                          ),
+                          width: 120,
+                          height: 120,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) => Container(
+                            width: 120,
+                            height: 120,
+                            color: Colors.grey[200],
+                            child: const Icon(Icons.home, color: Colors.grey),
+                          ),
+                        )
+                      : CachedNetworkImage(
+                          imageUrl: imagePath,
+                          width: 120,
+                          height: 120,
+                          fit: BoxFit.cover,
+                          placeholder: (context, url) => Container(
+                            color: Colors.grey[200],
+                            child: const Icon(Icons.home, color: Colors.grey),
+                          ),
+                          errorWidget: (context, url, error) => Container(
+                            color: Colors.grey[200],
+                            child: const Icon(Icons.error, color: Colors.grey),
+                          ),
+                        )
                   : Image.asset(
-                imagePath,
-                width: 120,
-                height: 120,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) => Container(
-                  width: 120,
-                  height: 120,
-                  color: Colors.grey[200],
-                  child: const Icon(Icons.home, color: Colors.grey),
-                ),
-              ),
+                      imagePath,
+                      width: 120,
+                      height: 120,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) => Container(
+                        width: 120,
+                        height: 120,
+                        color: Colors.grey[200],
+                        child: const Icon(Icons.home, color: Colors.grey),
+                      ),
+                    ),
             ),
             Expanded(
               child: Padding(

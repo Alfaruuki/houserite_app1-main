@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class ApiService {
-  // Production Cloud Run URL
-  static const String baseUrl = 'https://houseapp-871194659701.europe-west1.run.app';
+  // Production Railway URL
+  static const String baseUrl = 'https://houseriteapp-main-backend-production.up.railway.app';
   
   // Local development (uncomment to test locally)
   // static const String baseUrl = 'http://localhost:8000'; // For web and iOS simulator
@@ -471,12 +471,18 @@ class ApiService {
     String? token,
   }) async {
     try {
+      // Build headers - token is optional
+      Map<String, String> headers = {
+        'Content-Type': 'application/json',
+      };
+      
+      if (token != null && token.isNotEmpty) {
+        headers['Authorization'] = 'Bearer $token';
+      }
+      
       final response = await http.get(
         Uri.parse('$baseUrl/admin/bank-details'),
-        headers: {
-          'Authorization': 'Bearer $token',
-          'Content-Type': 'application/json',
-        },
+        headers: headers,
       ).timeout(const Duration(seconds: 10));
 
       if (response.statusCode == 200) {
@@ -526,6 +532,67 @@ class ApiService {
       }
     } catch (e) {
       throw Exception('Error saving bank details: $e');
+    }
+  }
+
+  // GET CONTENT (Generic for any content type)
+  static Future<Map<String, dynamic>> getContent({
+    required String contentType,
+    String? token,
+  }) async {
+    try {
+      Map<String, String> headers = {
+        'Content-Type': 'application/json',
+      };
+      
+      if (token != null && token.isNotEmpty) {
+        headers['Authorization'] = 'Bearer $token';
+      }
+
+      final response = await http.get(
+        Uri.parse('$baseUrl/admin/content/$contentType'),
+        headers: headers,
+      ).timeout(const Duration(seconds: 10));
+
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body) as Map<String, dynamic>;
+      } else if (response.statusCode == 404) {
+        // Return empty content if not found
+        return {'content': ''};
+      } else {
+        throw Exception('Failed to fetch content: ${response.statusCode}');
+      }
+    } catch (e) {
+      debugPrint('Error fetching content: $e');
+      return {'content': ''};
+    }
+  }
+
+  // SAVE CONTENT (Generic for any content type)
+  static Future<void> saveContent({
+    required String contentType,
+    required Map<String, dynamic> data,
+    required String token,
+  }) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/admin/content/$contentType'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode(data),
+      ).timeout(const Duration(seconds: 10));
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        debugPrint('✅ Content saved successfully: $contentType');
+      } else {
+        throw Exception(
+          'Failed to save content: ${response.statusCode} - ${response.body}',
+        );
+      }
+    } catch (e) {
+      throw Exception('Error saving content: $e');
     }
   }
   
@@ -887,6 +954,25 @@ class ApiService {
     } catch (e) {
       debugPrint('Error: $e');
       return {};
+    }
+  }
+
+  // UPLOAD IMAGE AS BASE64 (for property images)
+  static Future<String> uploadImage({
+    required Uint8List imageBytes,
+    required String fileName,
+    String? token,
+  }) async {
+    try {
+      // Convert image bytes to base64 data URL
+      final base64Image = base64Encode(imageBytes);
+      final dataUrl = 'data:image/jpeg;base64,$base64Image';
+      
+      debugPrint('📸 Image prepared as base64: ${fileName}, Size: ${base64Image.length} characters');
+      
+      return dataUrl;
+    } catch (e) {
+      throw Exception('Image processing error: $e');
     }
   }
 }

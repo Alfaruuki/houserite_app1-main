@@ -959,7 +959,7 @@ class ApiService {
   }
 
   // UPLOAD IMAGE AS BASE64 (for property images)
-  static Future<String> uploadImage({
+  static Future<String> uploadImageAsBase64({
     required Uint8List imageBytes,
     required String fileName,
     String? token,

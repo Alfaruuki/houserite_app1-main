@@ -30,6 +30,8 @@ class _AdminContentManagementPageState
 
   bool _isSaving = false;
   bool _bankDetailsSaved = false;
+  bool _termsSaved = false;
+  bool _privacySaved = false;
 
   @override
   void initState() {
@@ -71,10 +73,24 @@ class _AdminContentManagementPageState
       // Fetch bank details
       final bankDetails = await ApiService.getBankDetails(token: _token);
 
+      // Fetch terms and conditions
+      final termsContent = await ApiService.getContent(
+        contentType: 'terms_and_conditions',
+        token: _token,
+      );
+
+      // Fetch privacy policy
+      final privacyContent = await ApiService.getContent(
+        contentType: 'privacy_policy',
+        token: _token,
+      );
+
       setState(() {
         _bankNameController.text = bankDetails['bank_name'] ?? '';
         _accountNumberController.text = bankDetails['account_number'] ?? '';
         _accountNameController.text = bankDetails['account_name'] ?? '';
+        _termsAndConditionsController.text = termsContent['content'] ?? '';
+        _privacyPolicyController.text = privacyContent['content'] ?? '';
         _isLoading = false;
       });
     } catch (e) {
@@ -132,6 +148,100 @@ class _AdminContentManagementPageState
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('❌ Error saving bank details: $e'),
+          backgroundColor: Colors.red,
+          duration: const Duration(seconds: 3),
+        ),
+      );
+    }
+  }
+
+  Future<void> _saveTermsAndConditions() async {
+    if (_token == null) return;
+
+    setState(() {
+      _isSaving = true;
+    });
+
+    try {
+      await ApiService.saveContent(
+        contentType: 'terms_and_conditions',
+        data: {'content': _termsAndConditionsController.text.trim()},
+        token: _token!,
+      );
+
+      setState(() {
+        _termsSaved = true;
+        _isSaving = false;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('✅ Terms & Conditions saved successfully'),
+          duration: Duration(seconds: 2),
+        ),
+      );
+
+      await Future.delayed(const Duration(seconds: 2));
+      if (mounted) {
+        setState(() {
+          _termsSaved = false;
+        });
+      }
+    } catch (e) {
+      setState(() {
+        _isSaving = false;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('❌ Error saving Terms & Conditions: $e'),
+          backgroundColor: Colors.red,
+          duration: const Duration(seconds: 3),
+        ),
+      );
+    }
+  }
+
+  Future<void> _savePrivacyPolicy() async {
+    if (_token == null) return;
+
+    setState(() {
+      _isSaving = true;
+    });
+
+    try {
+      await ApiService.saveContent(
+        contentType: 'privacy_policy',
+        data: {'content': _privacyPolicyController.text.trim()},
+        token: _token!,
+      );
+
+      setState(() {
+        _privacySaved = true;
+        _isSaving = false;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('✅ Privacy Policy saved successfully'),
+          duration: Duration(seconds: 2),
+        ),
+      );
+
+      await Future.delayed(const Duration(seconds: 2));
+      if (mounted) {
+        setState(() {
+          _privacySaved = false;
+        });
+      }
+    } catch (e) {
+      setState(() {
+        _isSaving = false;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('❌ Error saving Privacy Policy: $e'),
           backgroundColor: Colors.red,
           duration: const Duration(seconds: 3),
         ),
@@ -204,24 +314,26 @@ class _AdminContentManagementPageState
             _buildBankDetailsForm(theme),
             const SizedBox(height: 40),
 
-            // Future sections can be added here
-            _buildComingSoonSection(
+            // Terms & Conditions Section
+            _buildSectionHeader(
               title: 'Terms & Conditions',
+              subtitle: 'Manage terms displayed to users',
               icon: Icons.description,
               theme: theme,
             ),
             const SizedBox(height: 16),
-            _buildComingSoonSection(
+            _buildTermsAndConditionsForm(theme),
+            const SizedBox(height: 40),
+
+            // Privacy Policy Section
+            _buildSectionHeader(
               title: 'Privacy Policy',
+              subtitle: 'Manage privacy policy displayed to users',
               icon: Icons.privacy_tip,
               theme: theme,
             ),
             const SizedBox(height: 16),
-            _buildComingSoonSection(
-              title: 'FAQ',
-              icon: Icons.help_center,
-              theme: theme,
-            ),
+            _buildPrivacyPolicyForm(theme),
           ],
         ),
       ),
@@ -361,6 +473,170 @@ class _AdminContentManagementPageState
                 Expanded(
                   child: Text(
                     'These details will be displayed on the checkout page for customers making payment transfers.',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTermsAndConditionsForm(ThemeData theme) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: theme.cardColor,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: theme.dividerColor,
+          width: 1,
+        ),
+      ),
+      child: Column(
+        children: [
+          // Terms & Conditions Text Field
+          TextField(
+            controller: _termsAndConditionsController,
+            maxLines: 10,
+            decoration: InputDecoration(
+              labelText: 'Terms & Conditions',
+              hintText: 'Enter the terms and conditions text...',
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+          ),
+          const SizedBox(height: 24),
+
+          // Save Button
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              onPressed: _isSaving ? null : _saveTermsAndConditions,
+              style: ElevatedButton.styleFrom(
+                minimumSize: const Size.fromHeight(48),
+                backgroundColor: _termsSaved
+                    ? Colors.green
+                    : theme.colorScheme.primary,
+              ),
+              icon: _isSaving
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                      ),
+                    )
+                  : Icon(
+                      _termsSaved ? Icons.check : Icons.save,
+                    ),
+              label: Text(
+                _termsSaved ? 'Saved Successfully' : 'Save Terms & Conditions',
+              ),
+            ),
+          ),
+
+          // Info Box
+          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.primaryContainer,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.info, color: theme.colorScheme.primary),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    'These terms will be displayed to users on the Terms of Service page.',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPrivacyPolicyForm(ThemeData theme) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: theme.cardColor,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: theme.dividerColor,
+          width: 1,
+        ),
+      ),
+      child: Column(
+        children: [
+          // Privacy Policy Text Field
+          TextField(
+            controller: _privacyPolicyController,
+            maxLines: 10,
+            decoration: InputDecoration(
+              labelText: 'Privacy Policy',
+              hintText: 'Enter the privacy policy text...',
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+          ),
+          const SizedBox(height: 24),
+
+          // Save Button
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              onPressed: _isSaving ? null : _savePrivacyPolicy,
+              style: ElevatedButton.styleFrom(
+                minimumSize: const Size.fromHeight(48),
+                backgroundColor: _privacySaved
+                    ? Colors.green
+                    : theme.colorScheme.primary,
+              ),
+              icon: _isSaving
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                      ),
+                    )
+                  : Icon(
+                      _privacySaved ? Icons.check : Icons.save,
+                    ),
+              label: Text(
+                _privacySaved ? 'Saved Successfully' : 'Save Privacy Policy',
+              ),
+            ),
+          ),
+
+          // Info Box
+          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.primaryContainer,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.info, color: theme.colorScheme.primary),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    'These terms will be displayed to users on the Privacy Policy page.',
                     style: theme.textTheme.bodySmall,
                   ),
                 ),

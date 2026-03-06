@@ -323,8 +323,8 @@ class _MyListingsPageState extends State<MyListingsPage> {
       // Get auth token
       final token = await const FlutterSecureStorage().read(key: 'auth_token');
       
-      // Upload to backend
-      final imageUrl = await ApiService.uploadImage(
+      // Upload to backend as base64
+      final imageUrl = await ApiService.uploadImageAsBase64(
         imageBytes: fileBytes,
         fileName: file.name,
         token: token,

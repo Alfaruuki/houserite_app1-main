@@ -478,55 +478,6 @@ Amount: ${_formatPrice(widget.propertyPrice)}
           ),
           const SizedBox(height: 24),
 
-          // Customer Info Card
-          Card(
-            color: theme.cardColor,
-            child: Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Your Information',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: theme.colorScheme.onSurface,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  _buildUserInfoRow('Name', _userName ?? 'Loading...', theme),
-                  _buildUserInfoRow('Email', _userEmail ?? 'Loading...', theme),
-                  if (_userPhone != null && _userPhone != 'Not provided')
-                    _buildUserInfoRow('Phone', _userPhone!, theme),
-                  const SizedBox(height: 8),
-                  if (_isLoadingUserData)
-                    Row(
-                      children: [
-                        SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: theme.colorScheme.primary,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          'Loading user data...',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: theme.colorScheme.onSurface.withOpacity(0.7),
-                          ),
-                        ),
-                      ],
-                    ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-
           // Payment Methods
           Text(
             'Payment Method',

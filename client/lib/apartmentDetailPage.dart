@@ -61,7 +61,7 @@ class _ApartmentDetailPageState extends State<ApartmentDetailPage> {
   int _currentViewsCount = 0; // ADD THIS for local state
   final _secureStorage = const FlutterSecureStorage();
 
-  static const String apiUrl = 'https://houseapp-871194659701.europe-west1.run.app/api/v1';
+  static const String apiUrl = 'https://houseriteapp-main-backend-production.up.railway.app/api/v1';
 
   @override
   void initState() {

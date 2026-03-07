@@ -20,7 +20,7 @@ class _AdminFeedbackPageState extends State<AdminFeedbackPage> {
   double _averageRating = 0.0;
   int _totalFeedback = 0;
 
-  static const String apiUrl = 'https://houseapp-871194659701.europe-west1.run.app/api/v1';
+  static const String apiUrl = 'https://houseriteapp-main-backend-production.up.railway.app/api/v1';
 
   @override
   void initState() {
@@ -827,7 +827,7 @@ class _RequestFeedbackDialogState extends State<RequestFeedbackDialog> {
   String _recipientType = 'all'; // all, users, properties
   bool _isSending = false;
 
-  static const String apiUrl = 'https://houseapp-871194659701.europe-west1.run.app/api/v1';
+  static const String apiUrl = 'https://houseriteapp-main-backend-production.up.railway.app/api/v1';
 
   @override
   void dispose() {

@@ -20,7 +20,7 @@ class _AdminConversationsPageState extends State<AdminConversationsPage> {
   List<Map<String, dynamic>> _conversations = [];
   Timer? _pollTimer;
 
-  static const String apiUrl = 'https://houseapp-871194659701.europe-west1.run.app/api/v1';
+  static const String apiUrl = 'https://houseriteapp-main-backend-production.up.railway.app/api/v1';
 
   @override
   void initState() {
@@ -350,7 +350,7 @@ class _AdminConversationDetailPageState extends State<AdminConversationDetailPag
   bool _isRefreshing = false;
   bool _isSending = false; // Add this flag to prevent duplicate submissions
   Timer? _pollTimer;
-  static const String apiUrl = 'https://houseapp-871194659701.europe-west1.run.app/api/v1';
+  static const String apiUrl = 'https://houseriteapp-main-backend-production.up.railway.app/api/v1';
 
   @override
   void initState() {

@@ -15,7 +15,7 @@ class AdminBlogManagementPage extends StatefulWidget {
 }
 
 class _AdminBlogManagementPageState extends State<AdminBlogManagementPage> {
-  final String apiBaseUrl = 'https://houseapp-871194659701.europe-west1.run.app/api/v1';
+  final String apiBaseUrl = 'https://houseriteapp-main-backend-production.up.railway.app/api/v1';
   final _secureStorage = const FlutterSecureStorage();
   final _imagePicker = ImagePicker();
   

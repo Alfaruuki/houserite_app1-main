@@ -72,8 +72,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     _loadUserData();
     _setupMessageListener();
     _setupRealtimeSubscription();
-    // Polling disabled - only refresh on manual refresh or navigation back
-    // _startMessagePolling();
+    // Start polling to refresh message count every 5 seconds
+    _startMessagePolling();
   }
 
   void _startMessagePolling() {
@@ -122,8 +122,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   }
 
   void _setupMessageListener() {
-    // Only refresh message count on explicit refresh or app resume
-    // _refreshUnreadMessageCount();
+    // Load message count immediately when home page opens
+    _refreshUnreadMessageCount();
   }
 
   Future<void> _refreshUnreadMessageCount() async {
@@ -948,6 +948,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                   child: MenuDrawer(
                     onClose: () => setState(() => _showMenu = false),
                     onFilterProperties: _handlePropertyFilter,
+                    scaffoldContext: context,
                   ),
                 ),
               ),

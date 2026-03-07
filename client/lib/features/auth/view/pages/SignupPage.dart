@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart';
 import 'package:houseriteapp/Service/api_service.dart';
 import 'package:houseriteapp/features/auth/view/pages/SignupVerificationPage.dart';
+import 'package:houseriteapp/termsOfServicePage.dart';
 
 class SignupPage extends StatefulWidget {
   const SignupPage({super.key});
@@ -20,6 +22,7 @@ class _SignupPageState extends State<SignupPage> {
  
   String? _selectedUserType;
   bool _isLoading = false;
+  bool _termsAccepted = false;
 
   final _userTypes = ['Buyer', 'Agent', 'Landlord'];
 
@@ -28,6 +31,12 @@ class _SignupPageState extends State<SignupPage> {
     if (_selectedUserType == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Please select a user type')),
+      );
+      return;
+    }
+    if (!_termsAccepted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please accept the terms of service to continue')),
       );
       return;
     }
@@ -115,8 +124,51 @@ class _SignupPageState extends State<SignupPage> {
                 onChanged: (v) => setState(() => _selectedUserType = v),
                 decoration: const InputDecoration(border: OutlineInputBorder(), labelText: 'User Type'),
               ),
+              const SizedBox(height: 12),
+              // Terms of Service Checkbox
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Checkbox(
+                    value: _termsAccepted,
+                    onChanged: (value) {
+                      setState(() => _termsAccepted = value ?? false);
+                    },
+                  ),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: RichText(
+                        text: TextSpan(
+                          style: Theme.of(context).textTheme.bodyMedium,
+                          children: [
+                            const TextSpan(text: 'I agree to the '),
+                            TextSpan(
+                              text: 'Terms of Service',
+                              style: TextStyle(
+                                color: Theme.of(context).colorScheme.primary,
+                                decoration: TextDecoration.underline,
+                              ),
+                              recognizer: TapGestureRecognizer()
+                                ..onTap = () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) => const TermsOfServiceScreen(),
+                                    ),
+                                  );
+                                },
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
               ElevatedButton(
-                onPressed: _isLoading ? null : _submitForm,
+                onPressed: _isLoading || !_termsAccepted ? null : _submitForm,
                 child: _isLoading
                     ? const CircularProgressIndicator(color: Colors.white)
                     : const Text('Sign Up'),

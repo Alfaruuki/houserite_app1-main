@@ -53,8 +53,8 @@ Homeowners and agents warrant that all listings are accurate, current, and legal
 
 5. Transactions and Commissions
 For completed transactions facilitated through Houserite:
-• Rentals: 50% of first month's rent
-• Sales: 1% of property sale price
+• Rentals: 10% of first year's rent
+• Sales: 5% of property sale price
 Commission is payable upon successful transaction completion.
 
 6. User Conduct

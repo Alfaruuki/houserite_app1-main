@@ -10,12 +10,14 @@ import 'package:flutter/services.dart';
 class MenuDrawer extends StatelessWidget {
   final VoidCallback onClose;
   final Function(String) onFilterProperties;
+  final BuildContext scaffoldContext;
   final _secureStorage = const FlutterSecureStorage();
 
   const MenuDrawer({
     super.key,
     required this.onClose,
     required this.onFilterProperties,
+    required this.scaffoldContext,
   });
 
   static const String apiUrl = 'https://houseriteapp-main-backend-production.up.railway.app/api/v1';
@@ -69,14 +71,17 @@ class MenuDrawer extends StatelessWidget {
   }
 
   void _showContactSupportDialog(BuildContext context) {
+    // Capture the parent context before creating the dialog
+    final parentContext = context;
+    
     showDialog(
       context: context,
-      builder: (BuildContext context) {
+      builder: (BuildContext dialogContext) {
         return AlertDialog(
           title: Text(
             'Contact Support',
             style: TextStyle(
-              color: Theme.of(context).colorScheme.primary,
+              color: Theme.of(dialogContext).colorScheme.primary,
             ),
           ),
           content: Column(
@@ -86,51 +91,51 @@ class MenuDrawer extends StatelessWidget {
               Text(
                 'How can we help you?',
                 style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurface,
+                  color: Theme.of(dialogContext).colorScheme.onSurface,
                 ),
               ),
               const SizedBox(height: 16),
               _buildSupportOption(
-                context,
+                dialogContext,
                 Icons.report_problem,
                 'Report an Issue',
                 'Report technical problems or bugs',
                     () {
-                  Navigator.pop(context);
-                  _startGeneralSupportConversation(context, 'Technical Issue');
+                  Navigator.pop(dialogContext);
+                  _startGeneralSupportConversation('Technical Issue');
                 },
               ),
               const SizedBox(height: 12),
               _buildSupportOption(
-                context,
+                dialogContext,
                 Icons.help_outline,
                 'General Help',
                 'Get help with using the app',
                     () {
-                  Navigator.pop(context);
-                  _startGeneralSupportConversation(context, 'General Help');
+                  Navigator.pop(dialogContext);
+                  _startGeneralSupportConversation('General Help');
                 },
               ),
               const SizedBox(height: 12),
               _buildSupportOption(
-                context,
+                dialogContext,
                 Icons.feedback,
                 'Feedback',
                 'Share your suggestions',
                     () {
-                  Navigator.pop(context);
-                  _startGeneralSupportConversation(context, 'Feedback');
+                  Navigator.pop(dialogContext);
+                  _startGeneralSupportConversation('Feedback');
                 },
               ),
               const SizedBox(height: 12),
               _buildSupportOption(
-                context,
+                dialogContext,
                 Icons.business,
                 'Partnership',
                 'Business inquiries',
                     () {
-                  Navigator.pop(context);
-                  _startGeneralSupportConversation(context, 'Partnership');
+                  Navigator.pop(dialogContext);
+                  _startGeneralSupportConversation('Partnership');
                 },
               ),
             ],
@@ -138,12 +143,12 @@ class MenuDrawer extends StatelessWidget {
           actions: [
             TextButton(
               onPressed: () {
-                Navigator.pop(context);
+                Navigator.pop(dialogContext);
               },
               child: Text(
                 'Cancel',
                 style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurface,
+                  color: Theme.of(dialogContext).colorScheme.onSurface,
                 ),
               ),
             ),
@@ -191,11 +196,11 @@ class MenuDrawer extends StatelessWidget {
     );
   }
 
-  void _startGeneralSupportConversation(BuildContext context, String category) async {
+  void _startGeneralSupportConversation(String category) async {
     final token = await _secureStorage.read(key: 'auth_token');
     if (token == null) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+      if (scaffoldContext.mounted) {
+        ScaffoldMessenger.of(scaffoldContext).showSnackBar(
           const SnackBar(content: Text('Please log in to contact support')),
         );
       }
@@ -203,12 +208,9 @@ class MenuDrawer extends StatelessWidget {
     }
 
     try {
-      // Close the menu first
-      onClose();
-
-      // Show loading indicator
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+      // Show loading indicator using the correct scaffold context
+      if (scaffoldContext.mounted) {
+        ScaffoldMessenger.of(scaffoldContext).showSnackBar(
           SnackBar(
             content: Row(
               children: [
@@ -220,7 +222,7 @@ class MenuDrawer extends StatelessWidget {
                 Text('Starting $category conversation...'),
               ],
             ),
-            duration: const Duration(seconds: 5),
+            duration: const Duration(seconds: 3),
           ),
         );
       }
@@ -278,26 +280,33 @@ class MenuDrawer extends StatelessWidget {
       }
 
       // Dismiss loading snackbar and navigate to ContactSupportPage
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).hideCurrentSnackBar();
-
-        Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (context) => ContactSupportPage(
-              propertyTitle: '$category Support',
-              propertyPrice: 'N/A',
-              propertyLocation: 'General Support',
-              propertyId: generalSupportId,
-              conversationId: conversationId,
+      if (scaffoldContext.mounted) {
+        // Don't hide the snackbar - let it display for the full duration
+        // Just close the menu
+        onClose();
+        
+        // Wait for snackbar duration to complete before navigating (3 seconds)
+        await Future.delayed(const Duration(seconds: 3));
+        
+        if (scaffoldContext.mounted) {
+          Navigator.of(scaffoldContext).push(
+            MaterialPageRoute(
+              builder: (context) => ContactSupportPage(
+                propertyTitle: '$category Support',
+                propertyPrice: 'N/A',
+                propertyLocation: 'General Support',
+                propertyId: generalSupportId,
+                conversationId: conversationId,
+              ),
             ),
-          ),
-        );
+          );
+        }
       }
 
     } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).hideCurrentSnackBar();
-        ScaffoldMessenger.of(context).showSnackBar(
+      if (scaffoldContext.mounted) {
+        ScaffoldMessenger.of(scaffoldContext).hideCurrentSnackBar();
+        ScaffoldMessenger.of(scaffoldContext).showSnackBar(
           SnackBar(content: Text('Error starting conversation: ${e.toString()}')),
         );
       }

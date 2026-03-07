@@ -250,7 +250,7 @@ class CareersScreen extends StatelessWidget {
               GestureDetector(
                 onTap: _launchEmailApplication,
                 child: const Text(
-                  'careers@houserite.com.ng',
+                  'houseriteservices@gmail.com',
                   style: TextStyle(
                     color: Colors.blue,
                     fontSize: 16,
@@ -524,7 +524,7 @@ class CareersScreen extends StatelessWidget {
   void _launchEmailApplication() {
     final Uri emailLaunchUri = Uri(
       scheme: 'mailto',
-      path: 'careers@houserite.com.ng',
+      path: 'houseriteservices@gmail.com',
       queryParameters: {
         'subject': 'Job Application - Houserite Careers',
       },
@@ -537,7 +537,7 @@ class CareersScreen extends StatelessWidget {
   void _applyForJob(String jobTitle) {
     final Uri emailLaunchUri = Uri(
       scheme: 'mailto',
-      path: 'careers@houserite.com.ng',
+      path: 'houseriteservices@gmail.com',
       queryParameters: {
         'subject': 'Application for $jobTitle - Houserite Careers',
       },

@@ -58,7 +58,7 @@ class _InternshipScreenState extends State<InternshipScreen> {
   void _applyForInternship(String internshipTitle) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Please send your CV to careers@houserite.com with subject: $internshipTitle'),
+        content: Text('Please send your CV to houseriteservices@gmail.com with subject: $internshipTitle'),
         duration: const Duration(seconds: 4),
       ),
     );
@@ -226,7 +226,7 @@ $description
                   ),
                   const SizedBox(height: 8),
                   const Text(
-                    'Check back soon or email us at careers@houserite.com',
+                    'Check back soon or email us at houseriteservices@gmail.com',
                     style: TextStyle(
                       fontSize: 14,
                       color: Colors.grey,
@@ -391,7 +391,7 @@ $description
               const Icon(Icons.email, color: Colors.blue),
               const SizedBox(width: 8),
               const Text(
-                'careers@houserite.com',
+                'houseriteservices@gmail.com',
                 style: TextStyle(
                   color: Colors.blue,
                   fontSize: 16,

@@ -201,6 +201,7 @@ class _AdminPropertiesPageState extends State<AdminPropertiesPage> {
   Future<void> _showPropertyDetails(Map<String, dynamic> property) async {
     final imageUrls = (property['image_urls'] as List<dynamic>?)
         ?.cast<String>()
+        .map((url) => url.trim()) // Trim whitespace and newlines
         .where((url) => url.isNotEmpty) // Filter out empty strings
         .toList() ?? [];
     final status = property['status']?.toString() ?? 'unknown';
@@ -859,6 +860,7 @@ class _AdminPropertiesPageState extends State<AdminPropertiesPage> {
   Widget _buildPropertyCard(Map<String, dynamic> property) {
     final imageUrls = (property['image_urls'] as List<dynamic>?)
         ?.cast<String>()
+        .map((url) => url.trim()) // Trim whitespace and newlines
         .where((url) => url.isNotEmpty) // Filter out empty strings
         .toList() ?? [];
     final imageUrl = imageUrls.isNotEmpty ? imageUrls[0] : null;

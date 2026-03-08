@@ -1345,6 +1345,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     return properties.map((property) {
       final imageUrls = (property['image_urls'] as List<dynamic>?)
           ?.cast<String>()
+          .map((url) => url.trim()) // Trim whitespace and newlines
           .where((url) => url.isNotEmpty) // Filter out empty strings
           .toList() ?? [];
       final imageUrl = imageUrls.isNotEmpty ? imageUrls[0] : 'assets/placeholder.jpg';

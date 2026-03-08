@@ -277,6 +277,8 @@ class ApiService {
     if (property.containsKey('image_urls') && property['image_urls'] is List) {
       final imageUrls = (property['image_urls'] as List).cast<String>();
       property['image_urls'] = imageUrls.map((url) {
+        // Trim whitespace and newlines
+        url = url.trim();
         // Convert http to https if it's a houseapp image URL
         if (url.startsWith('http://houseapp-')) {
           return url.replaceFirst('http://', 'https://');

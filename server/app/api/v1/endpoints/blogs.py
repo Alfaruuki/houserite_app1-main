@@ -320,6 +320,8 @@ async def delete_blog(
         )
     
     try:
+        from app.models import Comment
+        
         blog = db.query(Blog).filter(Blog.id == blog_id).first()
         
         if not blog:
@@ -328,6 +330,10 @@ async def delete_blog(
                 detail="Blog post not found",
             )
         
+        # Delete all related comments first (to handle foreign key constraint)
+        db.query(Comment).filter(Comment.blog_id == blog_id).delete()
+        
+        # Now delete the blog
         db.delete(blog)
         db.commit()
         

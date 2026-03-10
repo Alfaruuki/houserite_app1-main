@@ -76,11 +76,14 @@ class _ApartmentDetailPageState extends State<ApartmentDetailPage> {
 
   String _formatPrice(String price) {
     try {
+      // Try to parse as double first (handles "4400000.0" correctly)
+      final numValue = double.tryParse(price) ?? 0;
+      return '₦${NumberFormat('#,##0').format(numValue)}';
+    } catch (e) {
+      // Fallback: if not a pure number, remove non-digits and format
       final cleanPrice = price.replaceAll(RegExp(r'[^0-9]'), '');
       final numValue = double.tryParse(cleanPrice) ?? 0;
       return '₦${NumberFormat('#,##0').format(numValue)}';
-    } catch (e) {
-      return price;
     }
   }
 

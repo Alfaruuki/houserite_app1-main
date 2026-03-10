@@ -193,11 +193,16 @@ class _MyListingsPageState extends State<MyListingsPage> {
       List<String> imageUrls = [];
       for (var file in _imageFiles) {
         final url = await _uploadImage(file);
-        imageUrls.add(url);
+        if (url.isNotEmpty) {
+          imageUrls.add(url);
+        } else {
+          throw Exception('Failed to upload image: ${file.name}');
+        }
       }
 
+      debugPrint('Received image URLs: $imageUrls');
       if (imageUrls.isEmpty) {
-        throw Exception('Failed to upload any images');
+        throw Exception('no image url were recieved');
       }
 
       final token = await const FlutterSecureStorage().read(key: 'auth_token');
@@ -323,8 +328,8 @@ class _MyListingsPageState extends State<MyListingsPage> {
       // Get auth token
       final token = await const FlutterSecureStorage().read(key: 'auth_token');
       
-      // Upload to backend as base64
-      final imageUrl = await ApiService.uploadImageAsBase64(
+      // Upload to S3
+      final imageUrl = await ApiService.uploadImage(
         imageBytes: fileBytes,
         fileName: file.name,
         token: token,
@@ -335,7 +340,7 @@ class _MyListingsPageState extends State<MyListingsPage> {
       
     } catch (e) {
       debugPrint('❌ Error uploading image: $e');
-      return '';
+      rethrow;
     }
   }
 

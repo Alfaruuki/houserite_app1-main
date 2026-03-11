@@ -245,9 +245,15 @@ class _LoginPageState extends State<LoginPage> {
                       ),
                     ),
                     keyboardType: TextInputType.emailAddress,
+                    textInputAction: TextInputAction.next,
                     validator: (value) {
-                      if (value == null || value.isEmpty || !value.contains('@')) {
-                        return 'Enter a valid email';
+                      if (value == null || value.isEmpty) {
+                        return 'Email is required';
+                      }
+                      // Improved email validation
+                      final emailRegex = RegExp(r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$');
+                      if (!emailRegex.hasMatch(value.trim())) {
+                        return 'Enter a valid email address';
                       }
                       return null;
                     },
@@ -283,8 +289,13 @@ class _LoginPageState extends State<LoginPage> {
                         },
                       ),
                     ),
+                    textInputAction: TextInputAction.done,
+                    onFieldSubmitted: (_) => _loginUser(),
                     validator: (value) {
-                      if (value == null || value.isEmpty || value.length < 6) {
+                      if (value == null || value.isEmpty) {
+                        return 'Password is required';
+                      }
+                      if (value.length < 6) {
                         return 'Password must be at least 6 characters';
                       }
                       return null;

@@ -62,6 +62,25 @@ class _CheckoutPageState extends State<CheckoutPage> {
     }
   }
 
+  // Security: Validate email format
+  bool _isValidEmail(String email) {
+    final regex = RegExp(r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$');
+    return regex.hasMatch(email);
+  }
+
+  // Security: Validate phone number format (basic Nigerian format)
+  bool _isValidPhone(String phone) {
+    // Remove all non-digit characters
+    final digitsOnly = phone.replaceAll(RegExp(r'\D'), '');
+    // Nigerian numbers should have 10-11 digits
+    return digitsOnly.length >= 10 && digitsOnly.length <= 15;
+  }
+
+  // Security: Sanitize user input
+  String _sanitizeInput(String input) {
+    return input.trim().replaceAll(RegExp(r'[<>"]'), '');
+  }
+
   @override
   void initState() {
     super.initState();
@@ -98,16 +117,24 @@ class _CheckoutPageState extends State<CheckoutPage> {
           final firstName = userData['first_name']?.toString() ?? '';
           final lastName = userData['last_name']?.toString() ?? '';
           final userName = '$firstName $lastName'.trim();
+          
+          // Security: Validate and sanitize email
+          final email = userData['email']?.toString() ?? 'Not provided';
+          final sanitizedEmail = _isValidEmail(email) ? email : 'Not provided';
+          
+          // Security: Validate and sanitize phone
+          final phone = userData['phone_number']?.toString() ?? 'Not provided';
+          final sanitizedPhone = _isValidPhone(phone) ? phone : 'Not provided';
 
           setState(() {
-            _userEmail = userData['email']?.toString() ?? 'Not provided';
-            _userName = userName.isNotEmpty ? userName : 'Guest User';
-            _userPhone = userData['phone_number']?.toString() ?? 'Not provided';
+            _userEmail = sanitizedEmail;
+            _userName = userName.isNotEmpty ? _sanitizeInput(userName) : 'Guest User';
+            _userPhone = sanitizedPhone;
           });
           
-          debugPrint('User data fetched successfully: $_userName, $_userEmail');
+          debugPrint('✅ User data fetched and validated: $_userName, $_userEmail');
         } catch (apiError) {
-          debugPrint('API error fetching user: $apiError');
+          debugPrint('❌ API error fetching user: $apiError');
           // Fallback if API fails
           setState(() {
             _userEmail = 'user@example.com';

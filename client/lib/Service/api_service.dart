@@ -34,7 +34,7 @@ class ApiService {
     return headers;
   }
   
-  // SIGNUP
+  // SIGNUP - Enhanced with security measures
   static Future<Map<String, dynamic>> signup({
     required String email,
     required String password,
@@ -48,52 +48,131 @@ class ApiService {
     String? dateOfBirth,
   }) async {
     try {
+      // Input validation
+      if (email.isEmpty || password.isEmpty || firstName.isEmpty || lastName.isEmpty) {
+        throw Exception('All required fields must be filled');
+      }
+      
+      if (!_isValidEmail(email)) {
+        throw Exception('Invalid email format');
+      }
+      
+      if (password.length < 6) {
+        throw Exception('Password must be at least 6 characters');
+      }
+      
+      if (password.length > 128) {
+        throw Exception('Password is too long');
+      }
+      
       // Build body excluding null values
       Map<String, dynamic> bodyData = {
-        'email': email,
+        'email': email.toLowerCase().trim(),
         'password': password,
-        'first_name': firstName,
-        'last_name': lastName,
+        'first_name': firstName.trim(),
+        'last_name': lastName.trim(),
         'user_type': userType,
       };
       
       // Only add optional fields if they have values
-      if (address != null && address.isNotEmpty) bodyData['address'] = address;
-      if (city != null && city.isNotEmpty) bodyData['city'] = city;
-      if (state != null && state.isNotEmpty) bodyData['state'] = state;
-      if (phoneNumber != null && phoneNumber.isNotEmpty) bodyData['phone_number'] = phoneNumber;
-      if (dateOfBirth != null && dateOfBirth.isNotEmpty) bodyData['date_of_birth'] = dateOfBirth;
+      if (address != null && address.isNotEmpty) bodyData['address'] = address.trim();
+      if (city != null && city.isNotEmpty) bodyData['city'] = city.trim();
+      if (state != null && state.isNotEmpty) bodyData['state'] = state.trim();
+      if (phoneNumber != null && phoneNumber.isNotEmpty) bodyData['phone_number'] = phoneNumber.trim();
+      if (dateOfBirth != null && dateOfBirth.isNotEmpty) bodyData['date_of_birth'] = dateOfBirth.trim();
       
       final response = await http.post(
         Uri.parse('$baseUrl/api/v1/auth/signup'),
         headers: await getHeaders(),
         body: jsonEncode(bodyData),
+      ).timeout(
+        const Duration(seconds: 20),
+        onTimeout: () => throw Exception('Signup request timed out'),
       );
       
       return _handleResponse(response);
     } catch (e) {
-      throw Exception('Network error: $e');
+      debugPrint('❌ Signup error: $e');
+      throw Exception(_getSecureErrorMessage(e.toString()));
     }
   }
   
-  // LOGIN
+  // LOGIN - Enhanced with security measures
   static Future<Map<String, dynamic>> login({
     required String email,
     required String password,
   }) async {
     try {
+      // Input validation
+      if (email.isEmpty || password.isEmpty) {
+        throw Exception('Email and password are required');
+      }
+      
+      if (!_isValidEmail(email)) {
+        throw Exception('Invalid email format');
+      }
+      
+      if (password.length < 6) {
+        throw Exception('Password must be at least 6 characters');
+      }
+      
+      // Secure login request with timeout
       final response = await http.post(
         Uri.parse('$baseUrl/api/v1/auth/login'),
         headers: {
           'Content-Type': 'application/x-www-form-urlencoded',
         },
-        body: 'username=$email&password=$password',
+        body: 'username=${Uri.encodeComponent(email)}&password=${Uri.encodeComponent(password)}',
+      ).timeout(
+        const Duration(seconds: 15),
+        onTimeout: () => throw Exception('Login request timed out. Please check your connection.'),
       );
       
-      return _handleResponse(response);
+      final result = _handleResponse(response);
+      
+      // Validate token presence in response
+      if (result['access_token'] == null || result['access_token'].toString().isEmpty) {
+        throw Exception('Invalid authentication response');
+      }
+      
+      // Save token securely
+      await _saveAccessToken(result['access_token']);
+      
+      return result;
     } catch (e) {
-      throw Exception('Network error: $e');
+      debugPrint('❌ Login error: $e');
+      throw Exception(_getSecureErrorMessage(e.toString()));
     }
+  }
+  
+  // Helper: Email validation
+  static bool _isValidEmail(String email) {
+    final regex = RegExp(r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$');
+    return regex.hasMatch(email);
+  }
+  
+  // Helper: Get secure error message (don't expose sensitive details)
+  static String _getSecureErrorMessage(String error) {
+    if (error.contains('timed out')) {
+      return 'Request timed out. Please check your internet connection.';
+    }
+    if (error.contains('Connection refused')) {
+      return 'Unable to reach the server. Please try again later.';
+    }
+    if (error.contains('Invalid authentication')) {
+      return 'Invalid email or password';
+    }
+    if (error.contains('Password must be')) {
+      return error;
+    }
+    if (error.contains('Invalid email')) {
+      return error;
+    }
+    if (error.contains('Email and password')) {
+      return error;
+    }
+    // Generic message for unknown errors
+    return 'An error occurred. Please try again.';
   }
   
   // VERIFY SIGNUP OTP

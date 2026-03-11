@@ -33,6 +33,8 @@ import 'firebase_options.dart';
 import 'package:houseriteapp/Service/notification_service.dart';
 import 'package:app_links/app_links.dart';
 import 'dart:async';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
 
 void main() async {
   debugPrint('🚀 App starting...');
@@ -239,6 +241,31 @@ class HouseriteAppState extends State<HouseriteApp> {
     }
   }
 
+  // Helper method to fetch property details from API
+  Future<Map<String, dynamic>?> _fetchPropertyDetails(String propertyId) async {
+    try {
+      const apiUrl = 'https://houseriteapp-main-backend-production.up.railway.app/api/v1';
+      final response = await http.get(
+        Uri.parse('$apiUrl/properties/$propertyId'),
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      ).timeout(const Duration(seconds: 10));
+
+      if (response.statusCode == 200) {
+        final property = jsonDecode(response.body);
+        debugPrint('✅ Fetched property details for: $propertyId');
+        return property;
+      } else {
+        debugPrint('❌ Failed to fetch property: ${response.statusCode}');
+        return null;
+      }
+    } catch (e) {
+      debugPrint('❌ Error fetching property details: $e');
+      return null;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
@@ -342,26 +369,58 @@ class HouseriteAppState extends State<HouseriteApp> {
               if (settings.name != null && settings.name!.startsWith('/property/')) {
                 final propertyId = settings.name!.replaceFirst('/property/', '');
                 debugPrint('🔗 Handling deep link route for property: $propertyId');
+                
                 return MaterialPageRoute(
-                  builder: (context) {
-                    // Navigate to home first, then open property detail
-                    // This ensures user is authenticated
-                    Future.delayed(Duration(milliseconds: 500), () {
-                      Navigator.pushNamed(
-                        context,
-                        '/apartmentDetail',
-                        arguments: {
-                          'propertyId': propertyId,
-                          'imageUrls': [],
-                          'price': 'Loading...',
-                          'description': 'Loading...',
-                          'location': 'Loading...',
-                          'title': 'Loading...',
-                        },
+                  builder: (context) => FutureBuilder<Map<String, dynamic>?>(
+                    future: _fetchPropertyDetails(propertyId),
+                    builder: (context, snapshot) {
+                      if (snapshot.connectionState == ConnectionState.waiting) {
+                        return Scaffold(
+                          appBar: AppBar(title: const Text('Loading Property...')),
+                          body: const Center(child: CircularProgressIndicator()),
+                        );
+                      }
+                      
+                      if (snapshot.hasError || snapshot.data == null) {
+                        return Scaffold(
+                          appBar: AppBar(title: const Text('Property Not Found')),
+                          body: Center(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const Icon(Icons.error_outline, size: 48, color: Colors.grey),
+                                const SizedBox(height: 16),
+                                const Text('Could not load property details'),
+                                const SizedBox(height: 16),
+                                ElevatedButton(
+                                  onPressed: () => Navigator.pop(context),
+                                  child: const Text('Go Back'),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      }
+                      
+                      final property = snapshot.data!;
+                      return ApartmentDetailPage(
+                        imageUrls: List<String>.from(property['image_urls'] ?? []),
+                        price: (property['total_price'] ?? property['price']).toString(),
+                        basePrice: (property['price']).toString(),
+                        houseriteCharges: (property['houserite_charges'] ?? 0).toString(),
+                        description: property['description'] ?? 'No description',
+                        location: property['location'] ?? 'Unknown',
+                        title: property['title'] ?? 'Property',
+                        propertyId: property['id'] ?? propertyId,
+                        amenities: List<String>.from(property['amenities'] ?? []),
+                        size: (property['size'] ?? 0).toDouble(),
+                        bedrooms: property['bedrooms'] ?? 0,
+                        bathrooms: property['bathrooms'] ?? 0,
+                        propertyType: property['listing_type'] ?? 'Property',
+                        viewsCount: property['views_count'] ?? 0,
                       );
-                    });
-                    return const HomePage();
-                  },
+                    },
+                  ),
                 );
               }
               if (settings.name == '/apartmentDetail') {

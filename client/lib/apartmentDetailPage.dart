@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
-import 'package:mapbox_gl/mapbox_gl.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong2.dart';
 import 'package:geocoding/geocoding.dart' as geo;
 import 'package:houseriteapp/CheckoutPage.dart';
 import 'package:share_plus/share_plus.dart';
@@ -54,15 +55,12 @@ class ApartmentDetailPage extends StatefulWidget {
 }
 
 class _ApartmentDetailPageState extends State<ApartmentDetailPage> {
-  late MapboxMapController mapController;
+  late MapController mapController;
   late LatLng propertyLocation;
   bool isLoadingLocation = true;
   int _currentImageIndex = 0;
   int _currentViewsCount = 0;
   final _secureStorage = const FlutterSecureStorage();
-  
-  // Mapbox access token
-  static const String mapboxAccessToken = 'pk.eyJ1IjoiaG91c2VyaXRlIiwiYSI6ImNtNDB2aDhndTAwZHUyeHBqMHljd2syZWEifQ.oU0Eo1YPzZBhYSMqQM2kAA';
 
   static const String apiUrl = 'https://houseriteapp-main-backend-production.up.railway.app/api/v1';
 
@@ -144,17 +142,8 @@ class _ApartmentDetailPageState extends State<ApartmentDetailPage> {
   }
 
   void _updateMarkers() {
-    // Add marker to Mapbox map
-    if (mapController != null) {
-      mapController.addSymbol(
-        SymbolOptions(
-          geometry: propertyLocation,
-          iconImage: 'marker',
-          textField: widget.title,
-          textOffset: const Offset(0, 2),
-        ),
-      );
-    }
+    // Flutter Map doesn't require adding markers separately
+    // Markers are defined in the map widget
   }
 
   // ADD THIS METHOD - Increment property views
@@ -612,24 +601,67 @@ class _ApartmentDetailPageState extends State<ApartmentDetailPage> {
                                   ],
                                 ),
                               )
-                            : MapboxMap(
-                                accessToken: mapboxAccessToken,
-                                initialCameraPosition: CameraPosition(
-                                  target: propertyLocation,
-                                  zoom: 15,
+                            : FlutterMap(
+                                mapController: mapController,
+                                options: MapOptions(
+                                  initialCenter: propertyLocation,
+                                  initialZoom: 15,
+                                  maxZoom: 18,
+                                  minZoom: 8,
                                 ),
-                                onMapCreated: (controller) {
-                                  setState(() {
-                                    mapController = controller;
-                                    _updateMarkers();
-                                  });
-                                },
-                                onStyleLoadedCallback: _updateMarkers,
-                                styleString: 'mapbox://styles/mapbox/streets-v12',
-                                rotateGesturesEnabled: true,
-                                scrollGesturesEnabled: true,
-                                zoomGesturesEnabled: true,
-                                compassEnabled: true,
+                                children: [
+                                  TileLayer(
+                                    urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                                    userAgentPackageName: 'com.houserite.app',
+                                    tileProvider: NetworkTileProvider(),
+                                  ),
+                                  MarkerLayer(
+                                    markers: [
+                                      Marker(
+                                        point: propertyLocation,
+                                        width: 80,
+                                        height: 80,
+                                        child: GestureDetector(
+                                          onTap: () {
+                                            ScaffoldMessenger.of(context).showSnackBar(
+                                              SnackBar(
+                                                content: Text(widget.title),
+                                                duration: const Duration(seconds: 2),
+                                              ),
+                                            );
+                                          },
+                                          child: Column(
+                                            children: [
+                                              Icon(
+                                                Icons.location_on,
+                                                color: Colors.red,
+                                                size: 40,
+                                              ),
+                                              Expanded(
+                                                child: Container(
+                                                  padding: const EdgeInsets.all(4),
+                                                  decoration: BoxDecoration(
+                                                    color: Colors.white,
+                                                    borderRadius: BorderRadius.circular(4),
+                                                    boxShadow: const [
+                                                      BoxShadow(blurRadius: 2, color: Colors.grey)
+                                                    ],
+                                                  ),
+                                                  child: Text(
+                                                    widget.title,
+                                                    style: const TextStyle(fontSize: 10),
+                                                    maxLines: 2,
+                                                    overflow: TextOverflow.ellipsis,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
                               ),
                   ),
                   const SizedBox(height: 8),

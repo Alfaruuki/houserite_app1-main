@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter_map/flutter_map.dart';
-import 'package:latlong2/latlong2.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:geocoding/geocoding.dart' as geo;
 import 'package:houseriteapp/CheckoutPage.dart';
 import 'package:share_plus/share_plus.dart';
@@ -55,12 +54,13 @@ class ApartmentDetailPage extends StatefulWidget {
 }
 
 class _ApartmentDetailPageState extends State<ApartmentDetailPage> {
-  late MapController mapController;
-  late LatLng propertyLocation;
+  late GoogleMapController mapController;
+  late LatLng propertyLocation; // Initialize with default value
   bool isLoadingLocation = true;
   int _currentImageIndex = 0;
-  int _currentViewsCount = 0;
+  int _currentViewsCount = 0; // ADD THIS for local state
   final _secureStorage = const FlutterSecureStorage();
+  Set<Marker> markers = {};
 
   static const String apiUrl = 'https://houseriteapp-main-backend-production.up.railway.app/api/v1';
 
@@ -142,8 +142,16 @@ class _ApartmentDetailPageState extends State<ApartmentDetailPage> {
   }
 
   void _updateMarkers() {
-    // Flutter Map doesn't require adding markers separately
-    // Markers are defined in the map widget
+    markers = {
+      Marker(
+        markerId: const MarkerId('property'),
+        position: propertyLocation,
+        infoWindow: InfoWindow(
+          title: widget.title,
+          snippet: widget.location,
+        ),
+      ),
+    };
   }
 
   // ADD THIS METHOD - Increment property views
@@ -202,11 +210,10 @@ class _ApartmentDetailPageState extends State<ApartmentDetailPage> {
   Future<void> _shareProperty() async {
     const appUrl = 'https://houserite.ng';
     final deepLink = '$appUrl/property/${widget.propertyId}';
-    final formattedPrice = _formatPrice(widget.price);
 
     final text = '🏡 Check out this property!\n\n'
         '${widget.description}\n'
-        '💰 Price: $formattedPrice\n'
+        '💰 Price: ${widget.price}\n'
         '📍 Location: ${widget.location}\n\n'
         '🔗 View details: $deepLink\n\n'
         'Shared via HouseRite App';
@@ -601,67 +608,22 @@ class _ApartmentDetailPageState extends State<ApartmentDetailPage> {
                                   ],
                                 ),
                               )
-                            : FlutterMap(
-                                mapController: mapController,
-                                options: MapOptions(
-                                  initialCenter: propertyLocation,
-                                  initialZoom: 15,
-                                  maxZoom: 18,
-                                  minZoom: 8,
+                            : GoogleMap(
+                                initialCameraPosition: CameraPosition(
+                                  target: propertyLocation,
+                                  zoom: 15,
                                 ),
-                                children: [
-                                  TileLayer(
-                                    urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                                    userAgentPackageName: 'com.houserite.app',
-                                    tileProvider: NetworkTileProvider(),
-                                  ),
-                                  MarkerLayer(
-                                    markers: [
-                                      Marker(
-                                        point: propertyLocation,
-                                        width: 80,
-                                        height: 80,
-                                        child: GestureDetector(
-                                          onTap: () {
-                                            ScaffoldMessenger.of(context).showSnackBar(
-                                              SnackBar(
-                                                content: Text(widget.title),
-                                                duration: const Duration(seconds: 2),
-                                              ),
-                                            );
-                                          },
-                                          child: Column(
-                                            children: [
-                                              Icon(
-                                                Icons.location_on,
-                                                color: Colors.red,
-                                                size: 40,
-                                              ),
-                                              Expanded(
-                                                child: Container(
-                                                  padding: const EdgeInsets.all(4),
-                                                  decoration: BoxDecoration(
-                                                    color: Colors.white,
-                                                    borderRadius: BorderRadius.circular(4),
-                                                    boxShadow: const [
-                                                      BoxShadow(blurRadius: 2, color: Colors.grey)
-                                                    ],
-                                                  ),
-                                                  child: Text(
-                                                    widget.title,
-                                                    style: const TextStyle(fontSize: 10),
-                                                    maxLines: 2,
-                                                    overflow: TextOverflow.ellipsis,
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ],
+                                markers: markers,
+                                mapType: MapType.normal,
+                                myLocationButtonEnabled: true,
+                                myLocationEnabled: false,
+                                compassEnabled: true,
+                                zoomControlsEnabled: true,
+                                onMapCreated: (controller) {
+                                  setState(() {
+                                    mapController = controller;
+                                  });
+                                },
                               ),
                   ),
                   const SizedBox(height: 8),

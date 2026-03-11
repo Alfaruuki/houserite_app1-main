@@ -45,6 +45,17 @@
                     android:pathPrefix="/property/" />
             </intent-filter>
 
+            <!-- Custom URI scheme for houserite://property/* -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="houserite"
+                    android:host="property"
+                    android:pathPrefix="/" />
+            </intent-filter>
+
         </activity>
 
         <!-- Don't delete the meta-data below.

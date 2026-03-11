@@ -115,9 +115,23 @@ class HouseriteAppState extends State<HouseriteApp> {
     debugPrint('🔗 Deep link received: $link');
     try {
       final uri = Uri.parse(link);
-      // Check if it's a property link: houserite.ng/property/{propertyId}
-      if (uri.host.contains('houserite.ng') && uri.pathSegments.length == 2 && uri.pathSegments[0] == 'property') {
-        final propertyId = uri.pathSegments[1];
+      debugPrint('🔗 URI scheme: ${uri.scheme}, host: ${uri.host}, path: ${uri.path}');
+      
+      // Handle both https://houserite.ng/property/{id} and houserite://property/{id}
+      bool isPropertyLink = false;
+      String? propertyId;
+      
+      if (uri.scheme == 'houserite' && uri.host == 'property') {
+        // Custom scheme: houserite://property/{id}
+        isPropertyLink = true;
+        propertyId = uri.pathSegments.isNotEmpty ? uri.pathSegments[0] : null;
+      } else if (uri.host.contains('houserite.ng') && uri.pathSegments.length >= 2 && uri.pathSegments[0] == 'property') {
+        // Web link: https://houserite.ng/property/{id}
+        isPropertyLink = true;
+        propertyId = uri.pathSegments[1];
+      }
+      
+      if (isPropertyLink && propertyId != null && propertyId.isNotEmpty) {
         debugPrint('🏠 Navigating to property: $propertyId');
         _navigatorKey.currentState?.pushNamed('/property/$propertyId');
       }

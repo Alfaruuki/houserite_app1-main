@@ -51,7 +51,7 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
-	<!-- Deep link configuration for https://houserite.ng/property/* -->
+	<!-- Deep link configuration for https://houserite.ng/property/* and houserite://property/* -->
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -60,6 +60,7 @@
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>https</string>
+				<string>houserite</string>
 			</array>
 		</dict>
 	</array>

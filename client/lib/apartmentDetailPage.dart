@@ -60,6 +60,7 @@ class _ApartmentDetailPageState extends State<ApartmentDetailPage> {
   int _currentImageIndex = 0;
   int _currentViewsCount = 0; // ADD THIS for local state
   final _secureStorage = const FlutterSecureStorage();
+  Set<Marker> markers = {};
 
   static const String apiUrl = 'https://houseriteapp-main-backend-production.up.railway.app/api/v1';
 
@@ -95,6 +96,7 @@ class _ApartmentDetailPageState extends State<ApartmentDetailPage> {
         print("Location is empty or whitespace, using default coordinates");
         setState(() {
           propertyLocation = const LatLng(6.5244, 3.3792);
+          _updateMarkers();
           isLoadingLocation = false;
         });
         return;
@@ -103,20 +105,27 @@ class _ApartmentDetailPageState extends State<ApartmentDetailPage> {
       try {
         final locations = await geo.locationFromAddress(trimmedLocation);
         if (locations.isNotEmpty && mounted) {
+          final lat = locations.first.latitude;
+          final lng = locations.first.longitude;
+          print("✅ Geocoded address: $trimmedLocation -> Lat: $lat, Lng: $lng");
           setState(() {
-            propertyLocation = LatLng(locations.first.latitude, locations.first.longitude);
+            propertyLocation = LatLng(lat, lng);
+            _updateMarkers();
             isLoadingLocation = false;
           });
         } else if (mounted) {
-          print("No locations found for address: $trimmedLocation");
+          print("⚠️ No locations found for address: $trimmedLocation, using default");
           setState(() {
+            _updateMarkers();
             isLoadingLocation = false;
           });
         }
       } on Exception catch (geocodeError) {
-        print("Geocoding error: $geocodeError");
+        print("❌ Geocoding error: $geocodeError");
         if (mounted) {
+          print("⚠️ Falling back to default location");
           setState(() {
+            _updateMarkers();
             isLoadingLocation = false;
           });
         }
@@ -125,10 +134,24 @@ class _ApartmentDetailPageState extends State<ApartmentDetailPage> {
       print("Error in _convertAddressToLatLng: $e");
       if (mounted) {
         setState(() {
+          _updateMarkers();
           isLoadingLocation = false;
         });
       }
     }
+  }
+
+  void _updateMarkers() {
+    markers = {
+      Marker(
+        markerId: const MarkerId('property'),
+        position: propertyLocation,
+        infoWindow: InfoWindow(
+          title: widget.title,
+          snippet: widget.location,
+        ),
+      ),
+    };
   }
 
   // ADD THIS METHOD - Increment property views
@@ -590,16 +613,12 @@ class _ApartmentDetailPageState extends State<ApartmentDetailPage> {
                                   target: propertyLocation,
                                   zoom: 15,
                                 ),
-                                markers: {
-                                  Marker(
-                                    markerId: const MarkerId('property'),
-                                    position: propertyLocation,
-                                    infoWindow: InfoWindow(
-                                      title: widget.description,
-                                      snippet: widget.location,
-                                    ),
-                                  ),
-                                },
+                                markers: markers,
+                                mapType: MapType.normal,
+                                myLocationButtonEnabled: true,
+                                myLocationEnabled: false,
+                                compassEnabled: true,
+                                zoomControlsEnabled: true,
                                 onMapCreated: (controller) {
                                   setState(() {
                                     mapController = controller;

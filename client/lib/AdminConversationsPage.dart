@@ -350,6 +350,7 @@ class _AdminConversationDetailPageState extends State<AdminConversationDetailPag
   bool _isRefreshing = false;
   bool _isSending = false; // Add this flag to prevent duplicate submissions
   Timer? _pollTimer;
+  int _previousMessageCount = 0; // Track previous message count to detect new messages
   static const String apiUrl = 'https://houseriteapp-main-backend-production.up.railway.app/api/v1';
 
   @override
@@ -390,8 +391,25 @@ class _AdminConversationDetailPageState extends State<AdminConversationDetailPag
         });
 
         if (mounted) {
+          // Check if there's a new message from the user
+          if (messages.length > _previousMessageCount) {
+            final newMessages = messages.sublist(_previousMessageCount);
+            for (var msg in newMessages) {
+              if (msg['is_admin'] != true) {
+                // New message from user
+                _showMessagePopup(
+                  title: '📩 New Message',
+                  message: msg['message']?.toString() ?? 'New message received',
+                  sender: widget.userName,
+                  isUserMessage: true,
+                );
+              }
+            }
+          }
+
           setState(() {
             _messages = messages.cast<Map<String, dynamic>>();
+            _previousMessageCount = messages.length;
             _localMessages.clear(); // Clear local messages after reload from server
             _isLoading = false;
           });
@@ -412,6 +430,66 @@ class _AdminConversationDetailPageState extends State<AdminConversationDetailPag
         );
       }
     }
+  }
+
+  void _showMessagePopup({
+    required String title,
+    required String message,
+    required String sender,
+    required bool isUserMessage,
+  }) async {
+    // Check if admin has message alerts enabled
+    final messageAlertsEnabled = await _secureStorage.read(key: 'admin_message_alerts_enabled');
+    if (messageAlertsEnabled == 'false') return; // Don't show popup if disabled
+
+    if (!mounted) return;
+    
+    showDialog(
+      context: context,
+      barrierDismissible: true,
+      builder: (context) => AlertDialog(
+        title: Text(
+          title,
+          style: TextStyle(
+            color: isUserMessage ? Colors.blue : Colors.green,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'From: $sender',
+              style: TextStyle(
+                fontSize: 12,
+                color: Colors.grey[600],
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.grey[100],
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: Colors.grey[300]!),
+              ),
+              child: Text(
+                message,
+                style: const TextStyle(fontSize: 14),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
   }
 
   void _startPolling() {

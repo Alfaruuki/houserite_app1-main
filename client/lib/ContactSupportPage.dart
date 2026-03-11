@@ -35,6 +35,7 @@ class _ContactSupportPageState extends State<ContactSupportPage> {
   String _propertyLocation = '';
   final _secureStorage = const FlutterSecureStorage();
   Timer? _pollTimer;
+  int _previousMessageCount = 0; // Track to detect new messages
 
   static const String apiUrl = 'https://houseriteapp-main-backend-production.up.railway.app/api/v1';
 
@@ -161,9 +162,24 @@ class _ContactSupportPageState extends State<ContactSupportPage> {
           return aTime.compareTo(bTime);
         });
 
+        // Check if there are new messages from admin
+        if (messages.length > _previousMessageCount) {
+          final newMessages = messages.sublist(_previousMessageCount);
+          for (var msg in newMessages) {
+            if (msg['is_admin'] == true) {
+              // New message from admin
+              _showMessagePopup(
+                title: '💬 New Response from Support',
+                message: msg['message']?.toString() ?? 'New response received',
+              );
+            }
+          }
+        }
+
         setState(() {
           _messages.clear();
           _messages.addAll(messages);
+          _previousMessageCount = messages.length;
           _isLoading = false;
         });
         
@@ -177,6 +193,49 @@ class _ContactSupportPageState extends State<ContactSupportPage> {
         _isLoading = false;
       });
     }
+  }
+
+  void _showMessagePopup({
+    required String title,
+    required String message,
+  }) async {
+    // Check if user has message alerts enabled
+    final messageAlertsEnabled = await _secureStorage.read(key: 'message_alerts_enabled');
+    if (messageAlertsEnabled == 'false') return; // Don't show popup if disabled
+
+    if (!mounted) return;
+    
+    showDialog(
+      context: context,
+      barrierDismissible: true,
+      builder: (context) => AlertDialog(
+        title: Text(
+          title,
+          style: const TextStyle(
+            color: Colors.green,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        content: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: Colors.green[50],
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: Colors.green[300]!),
+          ),
+          child: Text(
+            message,
+            style: const TextStyle(fontSize: 14),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _markMessagesAsRead() async {

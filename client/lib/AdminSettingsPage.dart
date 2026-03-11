@@ -12,6 +12,7 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
   // Settings state variables
   bool _notificationsEnabled = true;
   bool _emailAlertsEnabled = false;
+  bool _messageAlertsEnabled = true; // Add this for message popups
   bool _autoApproveListings = false;
   double _commissionRate = 5.0;
   int _listingExpiryDays = 30;
@@ -52,6 +53,12 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
                 value: _emailAlertsEnabled,
                 onChanged: (value) => setState(() => _emailAlertsEnabled = value),
                 icon: Icons.email,
+              ),
+              _buildSwitchSetting(
+                title: 'Message Notification Popups',
+                value: _messageAlertsEnabled,
+                onChanged: (value) => setState(() => _messageAlertsEnabled = value),
+                icon: Icons.chat,
               ),
               _buildSwitchSetting(
                 title: 'Auto-approve New Listings',

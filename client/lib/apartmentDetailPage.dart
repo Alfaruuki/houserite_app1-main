@@ -69,6 +69,7 @@ class _ApartmentDetailPageState extends State<ApartmentDetailPage> {
     super.initState();
     // Set default location immediately (Lagos, Nigeria)
     propertyLocation = const LatLng(6.5244, 3.3792);
+    _updateMarkers(); // Initialize markers with default location
     _currentViewsCount = widget.viewsCount; // Initialize with passed value
     _convertAddressToLatLng();
     _incrementPropertyViews(); // ADD THIS - increment views when page loads
@@ -210,10 +211,11 @@ class _ApartmentDetailPageState extends State<ApartmentDetailPage> {
   Future<void> _shareProperty() async {
     const appUrl = 'https://houserite.ng';
     final deepLink = '$appUrl/property/${widget.propertyId}';
+    final formattedPrice = _formatPrice(widget.price);
 
     final text = '🏡 Check out this property!\n\n'
         '${widget.description}\n'
-        '💰 Price: ${widget.price}\n'
+        '💰 Price: $formattedPrice\n'
         '📍 Location: ${widget.location}\n\n'
         '🔗 View details: $deepLink\n\n'
         'Shared via HouseRite App';

@@ -4,11 +4,6 @@
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
 
-        <!-- Add Google Maps API key here (inside <application>) -->
-        <meta-data
-            android:name="com.google.android.geo.API_KEY"
-            android:value="AIzaSyA2dTbwB_RWEZ0Ic2KSM8cLU9-EBRj4vv4" />
-
         <activity
             android:name=".MainActivity"
             android:exported="true"

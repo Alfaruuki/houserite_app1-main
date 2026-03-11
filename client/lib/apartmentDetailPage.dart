@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:mapbox_gl/mapbox_gl.dart';
 import 'package:geocoding/geocoding.dart' as geo;
 import 'package:houseriteapp/CheckoutPage.dart';
 import 'package:share_plus/share_plus.dart';
@@ -54,13 +54,15 @@ class ApartmentDetailPage extends StatefulWidget {
 }
 
 class _ApartmentDetailPageState extends State<ApartmentDetailPage> {
-  late GoogleMapController mapController;
-  late LatLng propertyLocation; // Initialize with default value
+  late MapboxMapController mapController;
+  late LatLng propertyLocation;
   bool isLoadingLocation = true;
   int _currentImageIndex = 0;
-  int _currentViewsCount = 0; // ADD THIS for local state
+  int _currentViewsCount = 0;
   final _secureStorage = const FlutterSecureStorage();
-  Set<Marker> markers = {};
+  
+  // Mapbox access token
+  static const String mapboxAccessToken = 'pk.eyJ1IjoiaG91c2VyaXRlIiwiYSI6ImNtNDB2aDhndTAwZHUyeHBqMHljd2syZWEifQ.oU0Eo1YPzZBhYSMqQM2kAA';
 
   static const String apiUrl = 'https://houseriteapp-main-backend-production.up.railway.app/api/v1';
 
@@ -142,16 +144,17 @@ class _ApartmentDetailPageState extends State<ApartmentDetailPage> {
   }
 
   void _updateMarkers() {
-    markers = {
-      Marker(
-        markerId: const MarkerId('property'),
-        position: propertyLocation,
-        infoWindow: InfoWindow(
-          title: widget.title,
-          snippet: widget.location,
+    // Add marker to Mapbox map
+    if (mapController != null) {
+      mapController.addSymbol(
+        SymbolOptions(
+          geometry: propertyLocation,
+          iconImage: 'marker',
+          textField: widget.title,
+          textOffset: const Offset(0, 2),
         ),
-      ),
-    };
+      );
+    }
   }
 
   // ADD THIS METHOD - Increment property views
@@ -609,22 +612,24 @@ class _ApartmentDetailPageState extends State<ApartmentDetailPage> {
                                   ],
                                 ),
                               )
-                            : GoogleMap(
+                            : MapboxMap(
+                                accessToken: mapboxAccessToken,
                                 initialCameraPosition: CameraPosition(
                                   target: propertyLocation,
                                   zoom: 15,
                                 ),
-                                markers: markers,
-                                mapType: MapType.normal,
-                                myLocationButtonEnabled: true,
-                                myLocationEnabled: false,
-                                compassEnabled: true,
-                                zoomControlsEnabled: true,
                                 onMapCreated: (controller) {
                                   setState(() {
                                     mapController = controller;
+                                    _updateMarkers();
                                   });
                                 },
+                                onStyleLoadedCallback: _updateMarkers,
+                                styleString: 'mapbox://styles/mapbox/streets-v12',
+                                rotateGesturesEnabled: true,
+                                scrollGesturesEnabled: true,
+                                zoomGesturesEnabled: true,
+                                compassEnabled: true,
                               ),
                   ),
                   const SizedBox(height: 8),

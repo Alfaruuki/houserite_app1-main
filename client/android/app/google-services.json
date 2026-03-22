@@ -9,7 +9,7 @@
       "client_info": {
         "mobilesdk_app_id": "1:195491650631:android:95b9a079ab9535e787e562",
         "android_client_info": {
-          "package_name": "com.example.houseriteapp"
+          "package_name": "com.houserite.app"
         }
       },
       "oauth_client": [],
@@ -28,7 +28,7 @@
       "client_info": {
         "mobilesdk_app_id": "1:195491650631:android:bcb7ab8a8dd1a24087e562",
         "android_client_info": {
-          "package_name": "com.houserite.houseriteapp"
+          "package_name": "com.houserite.app"
         }
       },
       "oauth_client": [],

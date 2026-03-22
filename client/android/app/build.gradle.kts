@@ -24,7 +24,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.houserite.houseriteapp"
+        applicationId = "com.houserite.app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -35,9 +35,9 @@ android {
 
     signingConfigs {
         create("release") {
-            keyAlias = "my-key-alias"
+            keyAlias = "houserite_release_key"
             keyPassword = "965096"
-            storeFile = file("/Users/alfaruuki/my-release-key.jks")
+            storeFile = file("/Users/alfaruuki/Desktop/houserite_app1-main/android/app/houserite-release.jks")
             storePassword = "965096"
         }
     }

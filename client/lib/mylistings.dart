@@ -288,7 +288,7 @@ class _MyListingsPageState extends State<MyListingsPage> {
       });
 
       // Submit the property using FastAPI
-      debugPrint('📤 Creating property with video: ${_videoFile?.path}');
+      debugPrint('📤 Creating property with video: ${_videoFile?.name}');
       await ApiService.createProperty(
         title: _titleController.text,
         location: _locationController.text,
@@ -300,7 +300,7 @@ class _MyListingsPageState extends State<MyListingsPage> {
         bathrooms: int.tryParse(_bathroomsController.text),
         amenities: selectedFacilities,
         imageUrls: imageUrls,
-        videoUrl: _videoFile != null ? _videoFile!.path : null,
+        videoFile: _videoFile,  // Pass XFile directly instead of path
         houseriteCharges: 0,
         serviceChargePercentage: serviceChargePercentage,
         token: token,

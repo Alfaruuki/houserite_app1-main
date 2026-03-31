@@ -1,9 +1,9 @@
 import 'dart:convert';
 import 'dart:typed_data';
-import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class ApiService {
@@ -415,7 +415,7 @@ class ApiService {
     int? bathrooms,
     List<String>? amenities,
     List<String>? imageUrls,
-    String? videoUrl,  // Add video URL parameter
+    XFile? videoFile,  // Accept XFile instead of videoUrl path
     double? houseriteCharges,
     double? serviceChargePercentage,
     required String token,
@@ -423,9 +423,9 @@ class ApiService {
     try {
       // If video file is provided, upload it first
       String? uploadedVideoUrl;
-      if (videoUrl != null && videoUrl.isNotEmpty) {
-        debugPrint('🎬 Video file path provided: $videoUrl');
-        uploadedVideoUrl = await _uploadVideo(videoUrl, token);
+      if (videoFile != null) {
+        debugPrint('🎬 Video file provided: ${videoFile.name}');
+        uploadedVideoUrl = await _uploadVideoBytes(videoFile, token);
         debugPrint('⬆️ Uploaded video URL: $uploadedVideoUrl');
       } else {
         debugPrint('⏭️ No video file provided');
@@ -1080,23 +1080,12 @@ class ApiService {
     }
   }
 
-  // UPLOAD VIDEO (for 3D tour)
-  static Future<String?> _uploadVideo(String videoPath, String token) async {
+  // UPLOAD VIDEO (for 3D tour) - Works on web, Android, iOS
+  static Future<String?> _uploadVideoBytes(XFile videoFile, String token) async {
     try {
-      // Web doesn't support dart:io File operations
-      if (kIsWeb) {
-        debugPrint('⚠️ Video upload not supported on web platform');
-        return null;
-      }
-
-      debugPrint('🎬 Starting video upload from: $videoPath');
-      final videoFile = File(videoPath);
-      if (!await videoFile.exists()) {
-        debugPrint('❌ Video file not found: $videoPath');
-        return null;
-      }
-
-      // Get video size
+      debugPrint('🎬 Starting video upload: ${videoFile.name}');
+      
+      // Read video bytes (works on all platforms: web, Android, iOS)
       final bytes = await videoFile.readAsBytes();
       final sizeMB = bytes.length / (1024 * 1024);
       debugPrint('🎥 Video size: ${sizeMB.toStringAsFixed(2)} MB');
@@ -1108,13 +1097,12 @@ class ApiService {
       );
       debugPrint('📮 Posting to: $baseUrl/api/v1/videos/upload');
 
-      // Add video file
+      // Add video file using bytes (works on all platforms)
       request.files.add(
-        http.MultipartFile(
+        http.MultipartFile.fromBytes(
           'video',
-          videoFile.openRead(),
-          bytes.length,
-          filename: videoFile.path.split('/').last,
+          bytes,
+          filename: videoFile.name,
         ),
       );
 

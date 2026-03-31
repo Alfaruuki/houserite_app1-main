@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class ApiService {
@@ -1082,6 +1083,12 @@ class ApiService {
   // UPLOAD VIDEO (for 3D tour)
   static Future<String?> _uploadVideo(String videoPath, String token) async {
     try {
+      // Web doesn't support dart:io File operations
+      if (kIsWeb) {
+        debugPrint('⚠️ Video upload not supported on web platform');
+        return null;
+      }
+
       debugPrint('🎬 Starting video upload from: $videoPath');
       final videoFile = File(videoPath);
       if (!await videoFile.exists()) {

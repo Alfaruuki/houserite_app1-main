@@ -181,9 +181,11 @@ class _MyListingsPageState extends State<MyListingsPage> {
     );
 
     if (pickedFile != null) {
+      debugPrint('🎥 Video picked: ${pickedFile.path}');
       setState(() {
         _videoFile = pickedFile;
       });
+      debugPrint('✅ Video file set: ${_videoFile?.path}');
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -286,6 +288,7 @@ class _MyListingsPageState extends State<MyListingsPage> {
       });
 
       // Submit the property using FastAPI
+      debugPrint('📤 Creating property with video: ${_videoFile?.path}');
       await ApiService.createProperty(
         title: _titleController.text,
         location: _locationController.text,
@@ -297,11 +300,12 @@ class _MyListingsPageState extends State<MyListingsPage> {
         bathrooms: int.tryParse(_bathroomsController.text),
         amenities: selectedFacilities,
         imageUrls: imageUrls,
-        videoUrl: _videoFile != null ? _videoFile!.path : null,  // Add video file path
-        houseriteCharges: 0,  // Don't send houserite_charges separately - will be calculated from service_charge_percentage
+        videoUrl: _videoFile != null ? _videoFile!.path : null,
+        houseriteCharges: 0,
         serviceChargePercentage: serviceChargePercentage,
         token: token,
       );
+      debugPrint('✅ Property created successfully');
 
       await _loadListings();
 

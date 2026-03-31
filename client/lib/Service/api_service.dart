@@ -423,7 +423,11 @@ class ApiService {
       // If video file is provided, upload it first
       String? uploadedVideoUrl;
       if (videoUrl != null && videoUrl.isNotEmpty) {
+        debugPrint('🎬 Video file path provided: $videoUrl');
         uploadedVideoUrl = await _uploadVideo(videoUrl, token);
+        debugPrint('⬆️ Uploaded video URL: $uploadedVideoUrl');
+      } else {
+        debugPrint('⏭️ No video file provided');
       }
 
       Map<String, dynamic> bodyData = {
@@ -439,15 +443,23 @@ class ApiService {
       if (bathrooms != null) bodyData['bathrooms'] = bathrooms;
       if (amenities != null && amenities.isNotEmpty) bodyData['amenities'] = amenities;
       if (imageUrls != null && imageUrls.isNotEmpty) bodyData['image_urls'] = imageUrls;
-      if (uploadedVideoUrl != null) bodyData['video_url'] = uploadedVideoUrl;  // Add video URL to property
+      if (uploadedVideoUrl != null) {
+        bodyData['video_url'] = uploadedVideoUrl;
+        debugPrint('📹 Video URL added to property data: $uploadedVideoUrl');
+      }
       if (houseriteCharges != null) bodyData['houserite_charges'] = houseriteCharges;
       if (serviceChargePercentage != null) bodyData['service_charge_percentage'] = serviceChargePercentage;
+      
+      debugPrint('📤 Sending property data to API');
       
       final response = await http.post(
         Uri.parse('$baseUrl/api/v1/properties'),
         headers: await getHeaders(token: token),
         body: jsonEncode(bodyData),
       );
+      
+      debugPrint('📥 Property creation response: ${response.statusCode}');
+      debugPrint('📄 Response body: ${response.body}');
       
       return _handleResponse(response);
     } catch (e) {
@@ -1070,6 +1082,7 @@ class ApiService {
   // UPLOAD VIDEO (for 3D tour)
   static Future<String?> _uploadVideo(String videoPath, String token) async {
     try {
+      debugPrint('🎬 Starting video upload from: $videoPath');
       final videoFile = File(videoPath);
       if (!await videoFile.exists()) {
         debugPrint('❌ Video file not found: $videoPath');
@@ -1086,6 +1099,7 @@ class ApiService {
         'POST',
         Uri.parse('$baseUrl/api/v1/videos/upload'),
       );
+      debugPrint('📮 Posting to: $baseUrl/api/v1/videos/upload');
 
       // Add video file
       request.files.add(
@@ -1104,6 +1118,9 @@ class ApiService {
       // Send request
       final streamedResponse = await request.send();
       final response = await http.Response.fromStream(streamedResponse);
+
+      debugPrint('📥 Video upload response: ${response.statusCode}');
+      debugPrint('📄 Response body: ${response.body}');
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);

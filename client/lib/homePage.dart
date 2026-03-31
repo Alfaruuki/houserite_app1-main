@@ -1420,6 +1420,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       _incrementPropertyViews(propertyId);
 
       // Navigate to detail page
+      final videoUrl = property['video_url'];
+      debugPrint('🎬 Navigation: videoUrl = $videoUrl for property $propertyId');
       Navigator.pushNamed(context, '/apartmentDetail', arguments: {
         'imageUrls': allImageUrls,
         'price': totalPriceWithCharges.toString(),
@@ -1434,8 +1436,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         'bedrooms': property['bedrooms'] ?? 0,
         'bathrooms': property['bathrooms'] ?? 0,
         'propertyType': property['listingType'] ?? 'Property',
-        'viewsCount': viewsCount + 1, // Increment locally for immediate feedback
-        'videoUrl': property['video_url'],  // Add video URL
+        'viewsCount': viewsCount + 1,
+        'videoUrl': videoUrl,
       });
     }
 

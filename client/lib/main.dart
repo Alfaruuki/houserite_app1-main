@@ -439,6 +439,8 @@ class HouseriteAppState extends State<HouseriteApp> {
               }
               if (settings.name == '/apartmentDetail') {
                 final args = settings.arguments as Map<String, dynamic>;
+                final videoUrl = args['videoUrl'];
+                debugPrint('🎬 Route builder received videoUrl: $videoUrl');
                 return MaterialPageRoute(
                   builder: (context) => ApartmentDetailPage(
                     imageUrls: List<String>.from(args['imageUrls'] ?? []),
@@ -455,7 +457,7 @@ class HouseriteAppState extends State<HouseriteApp> {
                     bathrooms: args['bathrooms'] ?? 0,
                     propertyType: args['propertyType'] ?? 'Property',
                     viewsCount: (args['viewsCount'] as int?) ?? 0,
-                    videoUrl: args['videoUrl'],  // Add video URL parameter
+                    videoUrl: videoUrl,
                   ),
                 );
               } else if (settings.name == '/saved') {

@@ -53,13 +53,13 @@ jobs:
   notify:
     name: Notify Deployment Status
     runs-on: ubuntu-latest
-    needs: [deploy-backend, deploy-frontend, build-flutter-apk]
+    needs: [deploy-frontend-flutter]
     if: always()
     steps:
       - name: Send Success Notification
         if: success()
-        run: echo "✅ All deployments completed successfully!"
+        run: echo "✅ Flutter build and deployment completed successfully!"
       
       - name: Send Failure Notification
         if: failure()
-        run: echo "❌ Deployment failed. Check logs above."
+        run: echo "❌ Flutter deployment failed. Check logs above."

@@ -26,6 +26,8 @@ dependencies:
 
   url_launcher: ^6.1.0
 
+  video_player: ^2.8.0
+
   supabase_flutter: ^2.3.4  # check latest version
 
   cloud_firestore: ^4.8.0

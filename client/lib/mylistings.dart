@@ -32,6 +32,7 @@ class _MyListingsPageState extends State<MyListingsPage> {
 
   String? _listingType;
   final List<XFile> _imageFiles = [];
+  XFile? _videoFile;
   bool _isSubmitting = false;
   bool _isLoadingListings = true;
   List<Map<String, dynamic>> _pendingListings = [];
@@ -170,6 +171,25 @@ class _MyListingsPageState extends State<MyListingsPage> {
       setState(() {
         _imageFiles.addAll(pickedFiles);
       });
+    }
+  }
+
+  Future<void> _pickVideo() async {
+    final pickedFile = await ImagePicker().pickVideo(
+      source: ImageSource.gallery,
+      maxDuration: const Duration(minutes: 30),
+    );
+
+    if (pickedFile != null) {
+      setState(() {
+        _videoFile = pickedFile;
+      });
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Video selected successfully')),
+        );
+      }
     }
   }
 
@@ -361,6 +381,7 @@ class _MyListingsPageState extends State<MyListingsPage> {
 
     setState(() {
       _imageFiles.clear();
+      _videoFile = null;  // Clear video file
       _hasSwimmingPool = false;
       _hasGym = false;
       _hasParking = false;
@@ -486,6 +507,75 @@ class _MyListingsPageState extends State<MyListingsPage> {
                             ),
                           ),
                         ),
+                      ),
+                    ),
+                    SizedBox(height: 20),
+
+                    // Video Upload Section
+                    GestureDetector(
+                      onTap: _pickVideo,
+                      child: Container(
+                        height: 120,
+                        decoration: BoxDecoration(
+                          border: Border.all(
+                            color: _videoFile != null ? Colors.green : Colors.grey,
+                            width: 2,
+                          ),
+                          borderRadius: BorderRadius.circular(8),
+                          color: _videoFile != null
+                              ? Colors.green.withOpacity(0.1)
+                              : Colors.transparent,
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              _videoFile != null ? Icons.videocam : Icons.add_circle_outline,
+                              size: 50,
+                              color:
+                                  _videoFile != null ? Colors.green : Colors.grey,
+                            ),
+                            SizedBox(height: 8),
+                            Text(
+                              _videoFile != null
+                                  ? 'Video: ${_videoFile!.name.split('/').last}'
+                                  : 'Tap to add 3D tour video',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: _videoFile != null
+                                    ? Colors.green
+                                    : Colors.grey,
+                              ),
+                            ),
+                            if (_videoFile != null)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 8.0),
+                                child: GestureDetector(
+                                  onTap: () {
+                                    setState(() {
+                                      _videoFile = null;
+                                    });
+                                  },
+                                  child: Text(
+                                    'Clear video',
+                                    style: TextStyle(
+                                      color: Colors.red,
+                                      fontSize: 12,
+                                      decoration: TextDecoration.underline,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    SizedBox(height: 8),
+                    Text(
+                      'Optional: Upload MP4 video (max 80MB) for 3D property tour',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: theme.colorScheme.onSurface.withOpacity(0.6),
                       ),
                     ),
                     SizedBox(height: 20),

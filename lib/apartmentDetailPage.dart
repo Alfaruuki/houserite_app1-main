@@ -8,8 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:houseriteapp/Service/conversation_service.dart';
 import 'package:houseriteapp/ContactSupportPage.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:houseriteapp/full_screen_image_gallery.dart';
-import 'package:intl/intl.dart';
+import 'package:houseriteapp/full_screen_image_gallery.dart';import 'package:video_player/video_player.dart';import 'package:intl/intl.dart';
 
 class ApartmentDetailPage extends StatefulWidget {
   final List<String> imageUrls;
@@ -26,6 +25,7 @@ class ApartmentDetailPage extends StatefulWidget {
   final int bathrooms; // Add this
   final String propertyType; // Add this
   final int viewsCount; // ADD THIS - view count parameter
+  final String? videoUrl; // ADD THIS - 3D tour video URL
 
   const ApartmentDetailPage({
     super.key,
@@ -43,6 +43,7 @@ class ApartmentDetailPage extends StatefulWidget {
     required this.bathrooms, // Add this
     required this.propertyType, // Add this
     required this.viewsCount, // add this
+    this.videoUrl, // Add this
   });
 
   @override
@@ -56,6 +57,8 @@ class _ApartmentDetailPageState extends State<ApartmentDetailPage> {
   int _currentImageIndex = 0;
   int _currentViewsCount = 0; // ADD THIS for local state
   final supabase = Supabase.instance.client; // ADD THIS
+  VideoPlayerController? _videoPlayerController;  // Add this for video player
+  bool _isVideoInitialized = false;  // Add this for video initialization state
 
   @override
   void initState() {
@@ -63,7 +66,32 @@ class _ApartmentDetailPageState extends State<ApartmentDetailPage> {
     _currentViewsCount = widget.viewsCount; // Initialize with passed value
     _convertAddressToLatLng();
     _incrementPropertyViews(); // ADD THIS - increment views when page loads
+    _initializeVideoPlayer();  // Initialize video player
     print("Received image URLs: ${widget.imageUrls}");
+  }
+
+  @override
+  void dispose() {
+    _videoPlayerController?.dispose();  // Dispose video player
+    super.dispose();
+  }
+
+  void _initializeVideoPlayer() {
+    if (widget.videoUrl != null && widget.videoUrl!.isNotEmpty) {
+      try {
+        _videoPlayerController = VideoPlayerController.networkUrl(
+          Uri.parse(widget.videoUrl!),
+        )..initialize().then((_) {
+          setState(() {
+            _isVideoInitialized = true;
+          });
+        }).catchError((error) {
+          print('Error initializing video: $error');
+        });
+      } catch (e) {
+        print('Error creating video player: $e');
+      }
+    }
   }
 
   String _formatPrice(String price) {
@@ -445,6 +473,65 @@ class _ApartmentDetailPageState extends State<ApartmentDetailPage> {
                 ),
               ),
             ),
+            // 3D Tour Video Section
+            if (widget.videoUrl != null && widget.videoUrl!.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '3D Tour',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: theme.colorScheme.onSurface,
+                      ),
+                    ),
+                    SizedBox(height: 12),
+                    Container(
+                      height: 250,
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(8),
+                        color: Colors.black,
+                      ),
+                      child: _videoPlayerController != null && _isVideoInitialized
+                          ? Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          VideoPlayer(_videoPlayerController!),
+                          FloatingActionButton(
+                            onPressed: () {
+                              setState(() {
+                                _videoPlayerController!.value.isPlaying
+                                    ? _videoPlayerController!.pause()
+                                    : _videoPlayerController!.play();
+                              });
+                            },
+                            backgroundColor: Colors.black54,
+                            child: Icon(
+                              _videoPlayerController!.value.isPlaying
+                                  ? Icons.pause
+                                  : Icons.play_arrow,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ],
+                      )
+                          : Center(
+                        child: _videoPlayerController == null
+                            ? Text(
+                          'Video unavailable',
+                          style: TextStyle(color: Colors.white),
+                        )
+                            : CircularProgressIndicator(),
+                      ),
+                    ),
+                    SizedBox(height: 20),
+                  ],
+                ),
+              ),
             Padding(
               padding: const EdgeInsets.all(16.0),
               child: Column(

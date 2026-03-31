@@ -1435,6 +1435,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         'bathrooms': property['bathrooms'] ?? 0,
         'propertyType': property['listingType'] ?? 'Property',
         'viewsCount': viewsCount + 1, // Increment locally for immediate feedback
+        'videoUrl': property['video_url'],  // Add video URL
       });
     }
 

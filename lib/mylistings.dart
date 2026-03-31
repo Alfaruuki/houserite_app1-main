@@ -31,6 +31,7 @@ class _MyListingsPageState extends State<MyListingsPage> {
 
   String? _listingType;
   final List<XFile> _imageFiles = [];
+  XFile? _videoFile;  // For 3D tour video
   bool _isSubmitting = false;
   bool _isLoadingListings = true;
   List<Map<String, dynamic>> _pendingListings = [];
@@ -182,6 +183,37 @@ class _MyListingsPageState extends State<MyListingsPage> {
     }
   }
 
+  Future<void> _pickVideo() async {
+    final pickedFile = await ImagePicker().pickVideo(
+      source: ImageSource.gallery,
+      maxDuration: const Duration(minutes: 30),
+    );
+
+    if (pickedFile != null) {
+      final fileSize = await pickedFile.length();
+      const maxSize = 80 * 1024 * 1024; // 80MB
+
+      if (fileSize > maxSize) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Video must be less than 80MB')),
+          );
+        }
+        return;
+      }
+
+      setState(() {
+        _videoFile = pickedFile;
+      });
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Video selected successfully')),
+        );
+      }
+    }
+  }
+
   Future<void> _submitListing() async {
     if (!_formKey.currentState!.validate()) return;
     if (_imageFiles.isEmpty) {
@@ -207,6 +239,26 @@ class _MyListingsPageState extends State<MyListingsPage> {
 
       if (imageUrls.isEmpty) {
         throw Exception('Failed to upload any images');
+      }
+
+      // Upload video if provided
+      String? videoUrl;
+      if (_videoFile != null) {
+        try {
+          videoUrl = await _uploadVideo(_videoFile);
+          if (videoUrl != null) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('3D tour video uploaded successfully')),
+            );
+          }
+        } catch (e) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('Warning: Video upload failed: $e')),
+            );
+          }
+          // Continue without video
+        }
       }
 
       final user = Supabase.instance.client.auth.currentUser;
@@ -258,6 +310,7 @@ class _MyListingsPageState extends State<MyListingsPage> {
         'size': double.tryParse(_sizeController.text) ?? 0, // Add this line
         'listingType': _listingType,
         'image_urls': imageUrls,
+        'video_url': videoUrl,  // Include video URL
         'amenities': selectedFacilities,
         'status': 'pending',
         'created_at': DateTime.now().toIso8601String(),
@@ -323,13 +376,38 @@ class _MyListingsPageState extends State<MyListingsPage> {
     final fileName = '${DateTime.now().millisecondsSinceEpoch}_${file.name}';
     final fileBytes = await file.readAsBytes();
 
-    final response = await supabase.storage
+    await supabase.storage
         .from('property_images')
         .uploadBinary(fileName, fileBytes);
 
     return supabase.storage
         .from('property_images')
         .getPublicUrl(fileName);
+  }
+
+  Future<String?> _uploadVideo(XFile? file) async {
+    if (file == null) return null;
+
+    try {
+      final fileName = '${DateTime.now().millisecondsSinceEpoch}_${file.name}';
+      final fileBytes = await file.readAsBytes();
+
+      // Validate file size
+      if (fileBytes.length > 80 * 1024 * 1024) {
+        throw Exception('Video file exceeds 80MB limit');
+      }
+
+      await supabase.storage
+          .from('property_videos')
+          .uploadBinary(fileName, fileBytes);
+
+      return supabase.storage
+          .from('property_videos')
+          .getPublicUrl(fileName);
+    } catch (e) {
+      print('Error uploading video: $e');
+      rethrow;
+    }
   }
 
   void _clearForm() {
@@ -349,6 +427,7 @@ class _MyListingsPageState extends State<MyListingsPage> {
 
     setState(() {
       _imageFiles.clear();
+      _videoFile = null;  // Clear video file
       _hasSwimmingPool = false;
       _hasGym = false;
       _hasParking = false;
@@ -473,6 +552,75 @@ class _MyListingsPageState extends State<MyListingsPage> {
                             ),
                           ),
                         ),
+                      ),
+                    ),
+                    SizedBox(height: 20),
+
+                    // Video Upload Section
+                    GestureDetector(
+                      onTap: _pickVideo,
+                      child: Container(
+                        height: 120,
+                        decoration: BoxDecoration(
+                          border: Border.all(
+                            color: _videoFile != null ? Colors.green : Colors.grey,
+                            width: 2,
+                          ),
+                          borderRadius: BorderRadius.circular(8),
+                          color: _videoFile != null
+                              ? Colors.green.withOpacity(0.1)
+                              : Colors.transparent,
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              _videoFile != null ? Icons.videocam : Icons.add_circle_outline,
+                              size: 50,
+                              color:
+                                  _videoFile != null ? Colors.green : Colors.grey,
+                            ),
+                            SizedBox(height: 8),
+                            Text(
+                              _videoFile != null
+                                  ? 'Video: ${_videoFile!.name.split('/').last}'
+                                  : 'Tap to add 3D tour video',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: _videoFile != null
+                                    ? Colors.green
+                                    : Colors.grey,
+                              ),
+                            ),
+                            if (_videoFile != null)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 8.0),
+                                child: GestureDetector(
+                                  onTap: () {
+                                    setState(() {
+                                      _videoFile = null;
+                                    });
+                                  },
+                                  child: Text(
+                                    'Clear video',
+                                    style: TextStyle(
+                                      color: Colors.red,
+                                      fontSize: 12,
+                                      decoration: TextDecoration.underline,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    SizedBox(height: 8),
+                    Text(
+                      'Optional: Upload MP4 video (max 80MB) for 3D property tour',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: theme.colorScheme.onSurface.withOpacity(0.6),
                       ),
                     ),
                     SizedBox(height: 20),

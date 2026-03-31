@@ -455,6 +455,7 @@ class HouseriteAppState extends State<HouseriteApp> {
                     bathrooms: args['bathrooms'] ?? 0,
                     propertyType: args['propertyType'] ?? 'Property',
                     viewsCount: (args['viewsCount'] as int?) ?? 0,
+                    videoUrl: args['videoUrl'],  // Add video URL parameter
                   ),
                 );
               } else if (settings.name == '/saved') {

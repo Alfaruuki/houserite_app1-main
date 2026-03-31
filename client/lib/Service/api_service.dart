@@ -1100,7 +1100,7 @@ class ApiService {
       // Add video file using bytes (works on all platforms)
       request.files.add(
         http.MultipartFile.fromBytes(
-          'video',
+          'file',  // Match backend field name 'file' not 'video'
           bytes,
           filename: videoFile.name,
         ),

@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:typed_data';
+import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -413,11 +414,18 @@ class ApiService {
     int? bathrooms,
     List<String>? amenities,
     List<String>? imageUrls,
+    String? videoUrl,  // Add video URL parameter
     double? houseriteCharges,
     double? serviceChargePercentage,
     required String token,
   }) async {
     try {
+      // If video file is provided, upload it first
+      String? uploadedVideoUrl;
+      if (videoUrl != null && videoUrl.isNotEmpty) {
+        uploadedVideoUrl = await _uploadVideo(videoUrl, token);
+      }
+
       Map<String, dynamic> bodyData = {
         'title': title,
         'location': location,
@@ -431,6 +439,7 @@ class ApiService {
       if (bathrooms != null) bodyData['bathrooms'] = bathrooms;
       if (amenities != null && amenities.isNotEmpty) bodyData['amenities'] = amenities;
       if (imageUrls != null && imageUrls.isNotEmpty) bodyData['image_urls'] = imageUrls;
+      if (uploadedVideoUrl != null) bodyData['video_url'] = uploadedVideoUrl;  // Add video URL to property
       if (houseriteCharges != null) bodyData['houserite_charges'] = houseriteCharges;
       if (serviceChargePercentage != null) bodyData['service_charge_percentage'] = serviceChargePercentage;
       
@@ -1055,6 +1064,59 @@ class ApiService {
       return dataUrl;
     } catch (e) {
       throw Exception('Image processing error: $e');
+    }
+  }
+
+  // UPLOAD VIDEO (for 3D tour)
+  static Future<String?> _uploadVideo(String videoPath, String token) async {
+    try {
+      final videoFile = File(videoPath);
+      if (!await videoFile.exists()) {
+        debugPrint('❌ Video file not found: $videoPath');
+        return null;
+      }
+
+      // Get video size
+      final bytes = await videoFile.readAsBytes();
+      final sizeMB = bytes.length / (1024 * 1024);
+      debugPrint('🎥 Video size: ${sizeMB.toStringAsFixed(2)} MB');
+
+      // Create multipart request
+      var request = http.MultipartRequest(
+        'POST',
+        Uri.parse('$baseUrl/api/v1/videos/upload'),
+      );
+
+      // Add video file
+      request.files.add(
+        http.MultipartFile(
+          'video',
+          videoFile.openRead(),
+          bytes.length,
+          filename: videoFile.path.split('/').last,
+        ),
+      );
+
+      // Add headers
+      final headers = await getHeaders(token: token);
+      request.headers.addAll(headers);
+
+      // Send request
+      final streamedResponse = await request.send();
+      final response = await http.Response.fromStream(streamedResponse);
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        final videoUrl = data['url'] as String?;
+        debugPrint('✅ Video uploaded successfully: $videoUrl');
+        return videoUrl;
+      } else {
+        debugPrint('❌ Video upload failed: ${response.statusCode} - ${response.body}');
+        return null;
+      }
+    } catch (e) {
+      debugPrint('❌ Video upload error: $e');
+      return null;
     }
   }
 }

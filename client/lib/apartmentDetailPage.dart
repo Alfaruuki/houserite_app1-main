@@ -6,7 +6,6 @@ import 'package:houseriteapp/CheckoutPage.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:houseriteapp/ContactSupportPage.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:houseriteapp/full_screen_image_gallery.dart';
 import 'package:video_player/video_player.dart';
 import 'package:intl/intl.dart';

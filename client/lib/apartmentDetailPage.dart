@@ -562,7 +562,10 @@ class _ApartmentDetailPageState extends State<ApartmentDetailPage> {
                           ? Stack(
                         alignment: Alignment.center,
                         children: [
-                          VideoPlayer(_videoPlayerController!),
+                          AspectRatio(
+                            aspectRatio: _videoPlayerController!.value.aspectRatio,
+                            child: VideoPlayer(_videoPlayerController!),
+                          ),
                           FloatingActionButton(
                             onPressed: () {
                               setState(() {

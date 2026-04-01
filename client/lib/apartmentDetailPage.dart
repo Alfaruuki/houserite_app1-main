@@ -115,6 +115,54 @@ class _ApartmentDetailPageState extends State<ApartmentDetailPage> {
     }
   }
 
+  void _enterFullScreen() {
+    if (_videoPlayerController != null && _isVideoInitialized) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => Scaffold(
+            backgroundColor: Colors.black,
+            appBar: AppBar(
+              backgroundColor: Colors.black,
+              elevation: 0,
+              leading: IconButton(
+                icon: const Icon(Icons.close, color: Colors.white),
+                onPressed: () => Navigator.pop(context),
+              ),
+            ),
+            body: Center(
+              child: AspectRatio(
+                aspectRatio: _videoPlayerController!.value.aspectRatio,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    VideoPlayer(_videoPlayerController!),
+                    FloatingActionButton(
+                      onPressed: () {
+                        setState(() {
+                          _videoPlayerController!.value.isPlaying
+                              ? _videoPlayerController!.pause()
+                              : _videoPlayerController!.play();
+                        });
+                      },
+                      backgroundColor: Colors.black54,
+                      child: Icon(
+                        _videoPlayerController!.value.isPlaying
+                            ? Icons.pause
+                            : Icons.play_arrow,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+  }
+
   String _formatPrice(String price) {
     try {
       // Try to parse as double first (handles "4400000.0" correctly)
@@ -580,6 +628,15 @@ class _ApartmentDetailPageState extends State<ApartmentDetailPage> {
                                   ? Icons.pause
                                   : Icons.play_arrow,
                               color: Colors.white,
+                            ),
+                          ),
+                          Positioned(
+                            top: 8,
+                            right: 8,
+                            child: FloatingActionButton.small(
+                              onPressed: _enterFullScreen,
+                              backgroundColor: Colors.black54,
+                              child: Icon(Icons.fullscreen, color: Colors.white),
                             ),
                           ),
                         ],

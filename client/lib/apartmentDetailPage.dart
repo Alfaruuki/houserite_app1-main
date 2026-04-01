@@ -89,20 +89,29 @@ class _ApartmentDetailPageState extends State<ApartmentDetailPage> {
   }
 
   void _initializeVideoPlayer() {
+    debugPrint('🎬 _initializeVideoPlayer called - videoUrl: ${widget.videoUrl}');
+    debugPrint('🎬 videoUrl is null: ${widget.videoUrl == null}');
+    debugPrint('🎬 videoUrl isEmpty: ${widget.videoUrl?.isEmpty}');
     if (widget.videoUrl != null && widget.videoUrl!.isNotEmpty) {
       try {
+        debugPrint('🎬 Creating video controller for: ${widget.videoUrl}');
         _videoPlayerController = VideoPlayerController.networkUrl(
           Uri.parse(widget.videoUrl!),
         )..initialize().then((_) {
+          debugPrint('✅ Video initialized successfully');
           setState(() {
             _isVideoInitialized = true;
           });
         }).catchError((error) {
+          debugPrint('❌ Error initializing video: $error');
           print('Error initializing video: $error');
         });
       } catch (e) {
+        debugPrint('❌ Error creating video player: $e');
         print('Error creating video player: $e');
       }
+    } else {
+      debugPrint('⚠️ videoUrl is null or empty');
     }
   }
 
@@ -527,14 +536,14 @@ class _ApartmentDetailPageState extends State<ApartmentDetailPage> {
               ),
             ),
             // 3D Tour Video Section
-            if (widget.videoUrl != null && widget.videoUrl!.isNotEmpty)
+            if (widget.videoUrl != null && widget.videoUrl!.isNotEmpty) ...[
               Padding(
                 padding: const EdgeInsets.all(16.0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '3D Tour',
+                      '🎬 3D Tour',
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
@@ -585,6 +594,9 @@ class _ApartmentDetailPageState extends State<ApartmentDetailPage> {
                   ],
                 ),
               ),
+            ] else ...[
+              SizedBox.shrink(),
+            ],
             Padding(
               padding: const EdgeInsets.all(16.0),
               child: Column(

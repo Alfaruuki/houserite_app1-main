@@ -30,7 +30,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
     setState(() => _isLoading = true);
 
     try {
-      final resp = await ApiService.forgotPassword(email: _emailController.text.trim());
+      await ApiService.forgotPassword(email: _emailController.text.trim());
 
       // On success, show the next screen to enter OTP/code
       if (mounted) {
@@ -88,8 +88,8 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                 // Description
                 Text(
                   _emailSent
-                      ? 'Check your email inbox for the password reset link. Click the link to reset your password.'
-                      : 'Enter your email address and we\'ll send you a link to reset your password.',
+                      ? 'Check your email inbox for the password reset code. Enter the code to continue.'
+                      : 'Enter your email address and we\'ll send you a password reset code.',
                   style: TextStyle(
                     fontSize: 16,
                     color: Colors.grey[700],
@@ -143,7 +143,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                         child: CircularProgressIndicator(color: Colors.white),
                       )
                           : const Text(
-                        'Send Reset Link',
+                        'Send Reset Code',
                         style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                       ),
                     ),
@@ -169,7 +169,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                         ),
                         const SizedBox(height: 16),
                         Text(
-                          'We sent a password reset link to:',
+                          'We sent a password reset code to:',
                           style: TextStyle(
                             fontSize: 16,
                             color: Colors.grey[700],
@@ -237,8 +237,8 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                         SizedBox(height: 8),
                         Text(
                           '• Check your email inbox (and spam folder)\n'
-                              '• Click the link in the email\n'
-                              '• You will be redirected to the app\n'
+                              '• Enter the 6-digit code\n'
+                              '• You will be redirected to reset password\n'
                               '• Set your new password',
                           style: TextStyle(fontSize: 14),
                         ),

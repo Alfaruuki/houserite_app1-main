@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:houseriteapp/features/auth/view/pages/SignupPage.dart';
-import 'package:houseriteapp/features/auth/view/pages/ResendVerificationPage.dart';
 import 'package:houseriteapp/Service/api_service.dart';
 import 'package:houseriteapp/main.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -341,27 +340,6 @@ class _LoginPageState extends State<LoginPage> {
                       },
                       child: const Text(
                         'Forgot password?',
-                        style: TextStyle(color: Colors.blue),
-                      ),
-                    ),
-                  ),
-
-                  const SizedBox(height: 8),
-
-                  // Verify Account Button
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton(
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const ResendVerificationPage(),
-                          ),
-                        );
-                      },
-                      child: const Text(
-                        'Verify account?',
                         style: TextStyle(color: Colors.blue),
                       ),
                     ),

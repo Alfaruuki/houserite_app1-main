@@ -114,80 +114,13 @@ async def signup(user_data: schemas.UserCreate, db: Session = Depends(get_db)):
             user_type=user_data.user_type,
             is_admin=False,  # Default
             is_active=True,  # Explicitly set to active
-            email_verified=False
+            email_verified=True
         )
         
         db.add(db_user)
         db.commit()
         db.refresh(db_user)
-        
-        # Generate OTP for email verification
-        from datetime import datetime
-        otp_code = generate_otp()
-        db_user.otp_code = otp_code
-        db_user.otp_created_at = datetime.utcnow()
-        db.commit()
-        db.refresh(db_user)
-        
-        # Send OTP via email (non-blocking, don't fail signup if email fails)
-        def send_signup_otp_email(to_email: str, otp: str):
-            config = get_smtp_config()
-            
-            if not is_smtp_configured():
-                print(f"❌ SMTP NOT CONFIGURED - Email not sent to {to_email}")
-                print(f"   SMTP_USERNAME: {config['username']}")
-                print(f"   SMTP_PASSWORD: {'SET' if config['password'] else 'NOT SET'}")
-                print(f"   SMTP_SERVER: {config['server']}")
-                print(f"   SMTP_PORT: {config['port']}")
-                return
-            
-            try:
-                print(f"📧 Attempting to send OTP email to {to_email}")
-                print(f"   Using SMTP server: {config['server']}:{config['port']}")
-                print(f"   From: {config['username']}")
-                
-                msg = EmailMessage()
-                msg["Subject"] = "Verify your Houserite Account"
-                msg["From"] = config['username']
-                msg["To"] = to_email
-                
-                email_body = f"""
-Hello {user_data.first_name},
-
-Welcome to Houserite! 
-
-Your email verification code is: {otp}
-
-This code will expire in 10 minutes.
-
-Please enter this code in the app to verify your email and complete your registration.
-
-If you didn't create this account, please ignore this email.
-
-Best regards,
-Houserite Team
-                """
-                
-                msg.set_content(email_body)
-                
-                with smtplib.SMTP(config['server'], config['port']) as server:
-                    server.starttls()
-                    server.login(config['username'], config['password'])
-                    server.send_message(msg)
-                
-                print(f"✅ Signup verification email sent to {to_email}")
-            except Exception as e:
-                print(f"❌ Error sending signup verification email to {to_email}: {e}")
-                import traceback
-                traceback.print_exc()
-                # Don't raise - let signup succeed even if email fails
-        
-        try:
-            send_signup_otp_email(user_data.email, otp_code)
-        except Exception as e:
-            print(f"Warning: Email sending failed: {e}")
-        
-        print(f"Signup OTP for {user_data.email}: {otp_code}")
+        print(f"✅ User registered successfully (auto-verified): {user_data.email}")
         
         return db_user
     
@@ -385,13 +318,6 @@ async def login(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Inactive user"
-        )
-    
-    # Check if email is verified
-    if not user.email_verified:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Please verify your email before logging in"
         )
     
     # Create access token

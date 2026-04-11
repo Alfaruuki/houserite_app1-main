@@ -28,6 +28,7 @@ import 'package:houseriteapp/features/auth/view/pages/forgetPassword.dart';
 import 'package:houseriteapp/features/auth/view/pages/EnterCodeScreen.dart';
 import 'package:houseriteapp/features/auth/view/pages/PasswordResetScreen.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:houseriteapp/Service/api_service.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
 import 'package:houseriteapp/Service/notification_service.dart';
@@ -148,10 +149,10 @@ class HouseriteAppState extends State<HouseriteApp> {
 
   Future<void> _checkAuthState() async {
     try {
-      debugPrint('🔐 Checking auth state...');
-      // 1. Check if we have a stored token
-      final token = await _secureStorage.read(key: 'auth_token');
-      debugPrint('🔐 Token check completed: ${token != null ? 'Found' : 'Not found'}');
+      debugPrint('🔐 Checking auth state…');
+      // Proactively refresh the access token if it is expired/expiring
+      final token = await ApiService.getValidToken();
+      debugPrint('🔐 Token check: ${token != null ? 'valid' : 'none'}');
       
       if (token != null && token.isNotEmpty) {
         // 2. Validate token with FastAPI (optional - could skip for faster startup)
@@ -214,6 +215,7 @@ class HouseriteAppState extends State<HouseriteApp> {
   // ADD: Method to logout
   Future<void> logout() async {
     await _secureStorage.delete(key: 'auth_token');
+    await _secureStorage.delete(key: 'refresh_token');
     await _secureStorage.delete(key: 'user_data');
     
     setState(() {

@@ -23,6 +23,84 @@ class ApiService {
   static Future<void> _saveAccessToken(String token) async {
     await _secureStorage.write(key: 'auth_token', value: token);
   }
+
+  static Future<String?> _getRefreshToken() async {
+    return await _secureStorage.read(key: 'refresh_token');
+  }
+
+  static Future<void> _saveRefreshToken(String token) async {
+    await _secureStorage.write(key: 'refresh_token', value: token);
+  }
+
+  /// Delete both auth_token and refresh_token from secure storage.
+  static Future<void> deleteAllTokens() async {
+    await _secureStorage.delete(key: 'auth_token');
+    await _secureStorage.delete(key: 'refresh_token');
+  }
+
+  // ── JWT helpers ──────────────────────────────────────────────────────────
+
+  /// Decode a JWT payload without verifying the signature (only for local expiry checks).
+  static Map<String, dynamic>? _decodeJwtPayload(String token) {
+    try {
+      final parts = token.split('.');
+      if (parts.length != 3) return null;
+      // Base64Url-decode the payload section (pad if needed)
+      String payload = parts[1].replaceAll('-', '+').replaceAll('_', '/');
+      while (payload.length % 4 != 0) {
+        payload += '=';
+      }
+      final decoded = utf8.decode(base64Decode(payload));
+      return jsonDecode(decoded) as Map<String, dynamic>;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Returns a valid access token, silently refreshing via the refresh token
+  /// when the current access token has expired or expires within 60 seconds.
+  static Future<String?> getValidToken() async {
+    final token = await _getAccessToken();
+    if (token == null) return null;
+
+    try {
+      final payload = _decodeJwtPayload(token);
+      if (payload == null) return token;
+
+      final exp = payload['exp'] as int?;
+      if (exp == null) return token;
+
+      final expiresAt = DateTime.fromMillisecondsSinceEpoch(exp * 1000, isUtc: true);
+      final now = DateTime.now().toUtc();
+
+      // Still fresh — return as-is
+      if (expiresAt.isAfter(now.add(const Duration(seconds: 60)))) {
+        return token;
+      }
+
+      // Expired or expiring soon — try refresh
+      debugPrint('🔄 Access token expiring, refreshing…');
+      final refreshToken = await _getRefreshToken();
+      if (refreshToken == null) {
+        debugPrint('⚠️ No refresh token stored');
+        return null;
+      }
+
+      final result = await refreshTokens(refreshToken: refreshToken);
+      final newAccess = result['access_token'] as String?;
+      final newRefresh = result['refresh_token'] as String?;
+      if (newAccess != null && newRefresh != null) {
+        await _saveAccessToken(newAccess);
+        await _saveRefreshToken(newRefresh);
+        debugPrint('✅ Tokens refreshed silently');
+        return newAccess;
+      }
+      return null;
+    } catch (e) {
+      debugPrint('❌ getValidToken error: $e');
+      return token; // return original on unexpected errors
+    }
+  }
   
   static Future<Map<String, String>> getHeaders({String? token}) async {
     Map<String, String> headers = {
@@ -137,8 +215,11 @@ class ApiService {
         throw Exception('Invalid authentication response');
       }
       
-      // Save token securely
+      // Save tokens securely
       await _saveAccessToken(result['access_token']);
+      if (result['refresh_token'] != null) {
+        await _saveRefreshToken(result['refresh_token']);
+      }
       
       return result;
     } catch (e) {
@@ -234,6 +315,44 @@ class ApiService {
     }
   }
   
+  // REFRESH TOKENS — exchange a valid refresh token for a new access + refresh pair
+  static Future<Map<String, dynamic>> refreshTokens({
+    required String refreshToken,
+  }) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/api/v1/auth/refresh'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'refresh_token': refreshToken}),
+      ).timeout(
+        const Duration(seconds: 15),
+        onTimeout: () => throw Exception('Token refresh request timed out'),
+      );
+      return _handleResponse(response);
+    } catch (e) {
+      debugPrint('❌ refreshTokens error: $e');
+      throw Exception('Token refresh failed: $e');
+    }
+  }
+
+  /// Revoke the stored refresh token server-side and clear both tokens locally.
+  static Future<void> logout() async {
+    try {
+      final refreshToken = await _getRefreshToken();
+      if (refreshToken != null) {
+        await http.post(
+          Uri.parse('$baseUrl/api/v1/auth/logout'),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({'refresh_token': refreshToken}),
+        ).timeout(const Duration(seconds: 10));
+      }
+    } catch (e) {
+      debugPrint('⚠️ Logout API call failed (non-critical): $e');
+    } finally {
+      await deleteAllTokens();
+    }
+  }
+
   // FORGOT PASSWORD
   static Future<Map<String, dynamic>> forgotPassword({
     required String email,

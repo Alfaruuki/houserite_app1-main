@@ -152,8 +152,8 @@ class _AdminDashboardState extends State<AdminDashboard> {
     );
 
     if (result == 'logout') {
-      // Clear JWT token and app state
-      await _secureStorage.delete(key: 'auth_token');
+      // Revoke refresh token server-side and clear tokens
+      await ApiService.logout();
       
       final appState = context.findAncestorStateOfType<HouseriteAppState>();
       appState?.clearAuthState();

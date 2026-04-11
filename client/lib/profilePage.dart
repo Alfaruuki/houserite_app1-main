@@ -296,8 +296,8 @@ class _ProfilePageState extends State<ProfilePage> {
 
     if (result == 'logout') {
       try {
-        // Clear all stored data
-        await _secureStorage.delete(key: 'auth_token');
+        // Revoke refresh token server-side and clear both tokens from storage
+        await ApiService.logout();
         await _secureStorage.delete(key: 'user_data');
         
         debugPrint('✅ Secure storage cleared');

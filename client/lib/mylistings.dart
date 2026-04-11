@@ -437,6 +437,7 @@ class _MyListingsPageState extends State<MyListingsPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final bottomSafeInset = MediaQuery.of(context).padding.bottom;
 
     return DefaultTabController(
       length: 2,
@@ -968,6 +969,7 @@ class _MyListingsPageState extends State<MyListingsPage> {
                           ? const CircularProgressIndicator()
                           : const Text('Submit Listing'),
                     ),
+                    SizedBox(height: bottomSafeInset + 12),
                   ],
                 ),
               ),

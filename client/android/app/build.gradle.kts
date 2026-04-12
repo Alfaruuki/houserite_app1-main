@@ -6,6 +6,12 @@ plugins {
     id("com.google.gms.google-services")
 }
 
+val keystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
+    ?: "houserite-release.jks"
+val keystorePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+val keyAliasValue = System.getenv("ANDROID_KEY_ALIAS")
+val keyPasswordValue = System.getenv("ANDROID_KEY_PASSWORD")
+
 android {
     namespace = "com.houserite.houseriteapp"
     compileSdk = flutter.compileSdkVersion
@@ -35,10 +41,12 @@ android {
 
     signingConfigs {
         create("release") {
-            keyAlias = "houserite_release_key"
-            keyPassword = "965096"
-            storeFile = file("/Users/alfaruuki/Desktop/houserite_app1-main/android/app/houserite-release.jks")
-            storePassword = "965096"
+            if (keystorePassword != null && keyAliasValue != null && keyPasswordValue != null) {
+                keyAlias = keyAliasValue
+                keyPassword = keyPasswordValue
+                storeFile = file(keystorePath)
+                storePassword = keystorePassword
+            }
         }
     }
 

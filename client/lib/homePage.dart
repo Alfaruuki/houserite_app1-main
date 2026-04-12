@@ -28,6 +28,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   StreamSubscription<List<Map<String, dynamic>>>? _messageSubscription;
   final _secureStorage = const FlutterSecureStorage();
   bool _isShowingOnboarding = false;
+  final TextEditingController _searchController = TextEditingController();
+  final FocusNode _searchFocusNode = FocusNode();
   Timer? _messagePollingTimer;
 
   // Track viewed properties to avoid duplicate increments
@@ -93,6 +95,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     _messagePollingTimer?.cancel();
     _messageSubscription?.cancel();
     _searchDebounceTimer?.cancel();
+    _searchController.dispose();
+    _searchFocusNode.dispose();
     super.dispose();
   }
 
@@ -471,249 +475,194 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   Future<void> _showOnboardingTour() async {
     if (!mounted) return;
 
-    // Each step: icon, title, description, optional actionLabel + actionCallback
-    final List<Map<String, dynamic>> steps = [
-      {
-        'icon': Icons.home_work_rounded,
-        'title': 'Welcome to Houserite 🏠',
-        'description':
-            'Your one-stop platform for finding and listing verified properties across Nigeria. Let\'s quickly show you around.',
-        'actionLabel': null,
-      },
-      {
-        'icon': Icons.search_rounded,
-        'title': 'Search & Filter',
-        'description':
-            'Use the search bar and filters (price, type, location) right on the home screen to find what you\'re looking for in seconds.',
-        'actionLabel': 'Try it now →',
-        'actionIsClose': true, // just close — search bar is already on the home screen
-      },
-      {
-        'icon': Icons.bookmark_rounded,
-        'title': 'Save Properties',
-        'description':
-            'Tap the bookmark icon on any listing to save it. Access all your saved properties from the Saved tab at the bottom.',
-        'actionLabel': 'View Saved →',
-        'actionIsClose': false,
-        'actionPage': 'saved',
-      },
-      {
-        'icon': Icons.add_home_work_rounded,
-        'title': 'List Your Property',
-        'description':
-            'Have a property to rent or sell? Submit your listing from My Listings — our team reviews and publishes it for you.',
-        'actionLabel': 'Submit a Listing →',
-        'actionIsClose': false,
-        'actionPage': 'mylistings',
-      },
-      {
-        'icon': Icons.message_rounded,
-        'title': 'Chat & Inquire',
-        'description':
-            'Open any property and tap "Message" to chat directly with the listing owner about pricing, availability, or visits.',
-        'actionLabel': 'Open Messages →',
-        'actionIsClose': false,
-        'actionPage': 'messages',
-      },
-    ];
+    final continueTour = await _showTourStepDialog(
+      icon: Icons.home_work_rounded,
+      title: 'Welcome to Houserite 🏠',
+      description:
+          'We will walk you through the real app sections and open each one for you.',
+      stepLabel: 'Step 1 of 6',
+    );
+    if (!continueTour || !mounted) return;
 
-    final pageController = PageController();
-    int currentPage = 0;
+    final continueSearchStep = await _showTourStepDialog(
+      icon: Icons.search_rounded,
+      title: 'Search Properties',
+      description: 'We will focus your search bar now so you can type immediately.',
+      stepLabel: 'Step 2 of 6',
+      actionLabel: 'Focus Search',
+      onAction: _focusSearchBar,
+    );
+    if (!continueSearchStep || !mounted) return;
 
-    // Capture the outer context before entering the dialog
-    final outerContext = context;
+    final continueFilterStep = await _showTourStepDialog(
+      icon: Icons.filter_list_rounded,
+      title: 'Use Filters',
+      description: 'Let\'s open the filter panel so you can set price, location, and type.',
+      stepLabel: 'Step 3 of 6',
+      actionLabel: 'Open Filters',
+      onAction: () async {
+        if (!mounted) return;
+        _showFilterDialog(Theme.of(context));
+      },
+    );
+    if (!continueFilterStep || !mounted) return;
 
-    await showDialog<void>(
+    final continueSavedStep = await _showTourStepDialog(
+      icon: Icons.bookmark_rounded,
+      title: 'Saved Properties',
+      description: 'Now we\'ll open your Saved tab so you can see where bookmarks live.',
+      stepLabel: 'Step 4 of 6',
+      actionLabel: 'Open Saved',
+      onAction: () async {
+        if (!mounted) return;
+        await Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => SavedPage(favorites: _favorites)),
+        );
+      },
+    );
+    if (!continueSavedStep || !mounted) return;
+
+    final continueListingStep = await _showTourStepDialog(
+      icon: Icons.add_home_work_rounded,
+      title: 'List Your Property',
+      description:
+          'Now we\'ll take you to My Listings where you can submit your house for review.',
+      stepLabel: 'Step 5 of 6',
+      actionLabel: 'Open My Listings',
+      onAction: () async {
+        if (!mounted) return;
+        await Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const MyListingsPage()),
+        );
+      },
+    );
+    if (!continueListingStep || !mounted) return;
+
+    await _showTourStepDialog(
+      icon: Icons.message_rounded,
+      title: 'Messages & Inquiries',
+      description:
+          'Last step: we\'ll open Messages so you can manage chats with owners and buyers.',
+      stepLabel: 'Step 6 of 6',
+      actionLabel: 'Open Messages',
+      isLastStep: true,
+      onAction: () async {
+        if (!mounted) return;
+        await Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const MessagesPage()),
+        );
+      },
+    );
+  }
+
+  Future<bool> _showTourStepDialog({
+    required IconData icon,
+    required String title,
+    required String description,
+    required String stepLabel,
+    String? actionLabel,
+    Future<void> Function()? onAction,
+    bool isLastStep = false,
+  }) async {
+    if (!mounted) return false;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    final result = await showDialog<String>(
       context: context,
       barrierDismissible: false,
       builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (ctx, setDialogState) {
-            final bool isLastPage = currentPage == steps.length - 1;
-            final step = steps[currentPage];
-            final String? actionLabel = step['actionLabel'] as String?;
-
-            void doAction() {
-              Navigator.of(dialogContext).pop();
-              final page = step['actionPage'] as String?;
-              if (page == null) return;
-              if (page == 'saved') {
-                Navigator.push(
-                  outerContext,
-                  MaterialPageRoute(builder: (_) => SavedPage(favorites: _favorites)),
-                );
-              } else if (page == 'mylistings') {
-                Navigator.push(
-                  outerContext,
-                  MaterialPageRoute(builder: (_) => const MyListingsPage()),
-                );
-              } else if (page == 'messages') {
-                Navigator.push(
-                  outerContext,
-                  MaterialPageRoute(builder: (_) => const MessagesPage()),
-                );
-              }
-            }
-
-            return Dialog(
-              insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 20, 24, 20),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // Skip row
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          '${currentPage + 1} / ${steps.length}',
-                          style: TextStyle(color: Colors.grey[500], fontSize: 13),
-                        ),
-                        TextButton(
-                          onPressed: () => Navigator.of(dialogContext).pop(),
-                          child: const Text('Skip'),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-
-                    // PageView content
-                    SizedBox(
-                      height: 240,
-                      child: PageView.builder(
-                        controller: pageController,
-                        physics: const NeverScrollableScrollPhysics(),
-                        itemCount: steps.length,
-                        onPageChanged: (index) => setDialogState(() => currentPage = index),
-                        itemBuilder: (_, index) {
-                          final item = steps[index];
-                          return Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              CircleAvatar(
-                                radius: 36,
-                                backgroundColor: Colors.blue.withValues(alpha: 0.1),
-                                child: Icon(
-                                  item['icon'] as IconData,
-                                  color: Colors.blue,
-                                  size: 38,
-                                ),
-                              ),
-                              const SizedBox(height: 18),
-                              Text(
-                                item['title'] as String,
-                                style: const TextStyle(
-                                  fontSize: 19,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                                textAlign: TextAlign.center,
-                              ),
-                              const SizedBox(height: 10),
-                              Text(
-                                item['description'] as String,
-                                style: TextStyle(fontSize: 14, color: Colors.grey[700], height: 1.45),
-                                textAlign: TextAlign.center,
-                              ),
-                            ],
-                          );
-                        },
-                      ),
-                    ),
-
-                    const SizedBox(height: 16),
-
-                    // Dot indicators
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: List.generate(
-                        steps.length,
-                        (index) => AnimatedContainer(
-                          duration: const Duration(milliseconds: 200),
-                          margin: const EdgeInsets.symmetric(horizontal: 4),
-                          height: 8,
-                          width: currentPage == index ? 20 : 8,
-                          decoration: BoxDecoration(
-                            color: currentPage == index ? Colors.blue : Colors.grey.shade300,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        ),
-                      ),
-                    ),
-
-                    const SizedBox(height: 20),
-
-                    // Action button (takes user to the real feature)
-                    if (actionLabel != null)
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton(
-                          onPressed: () {
-                            if (step['actionIsClose'] == true) {
-                              Navigator.of(dialogContext).pop();
-                            } else {
-                              doAction();
-                            }
-                          },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.blue,
-                            foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                          ),
-                          child: Text(actionLabel, style: const TextStyle(fontSize: 15)),
-                        ),
-                      ),
-
-                    if (actionLabel != null) const SizedBox(height: 8),
-
-                    // Back / Next row
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        TextButton(
-                          onPressed: currentPage == 0
-                              ? null
-                              : () {
-                                  pageController.previousPage(
-                                    duration: const Duration(milliseconds: 220),
-                                    curve: Curves.easeInOut,
-                                  );
-                                },
-                          child: const Text('Back'),
-                        ),
-                        ElevatedButton(
-                          onPressed: () {
-                            if (isLastPage) {
-                              Navigator.of(dialogContext).pop();
-                            } else {
-                              pageController.nextPage(
-                                duration: const Duration(milliseconds: 220),
-                                curve: Curves.easeInOut,
-                              );
-                            }
-                          },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: isLastPage ? Colors.green : Colors.blue,
-                            foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                          ),
-                          child: Text(isLastPage ? '🎉 Get Started' : 'Next →'),
-                        ),
-                      ],
-                    ),
-                  ],
+        return AlertDialog(
+          backgroundColor: theme.cardColor,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: Row(
+            children: [
+              Icon(icon, color: scheme.primary),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: scheme.onSurface,
+                  ),
                 ),
               ),
-            );
-          },
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                stepLabel,
+                style: TextStyle(
+                  fontSize: 12,
+                  color: scheme.primary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                description,
+                style: TextStyle(color: scheme.onSurface),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop('skip'),
+              style: TextButton.styleFrom(foregroundColor: scheme.primary),
+              child: const Text('Skip Tour'),
+            ),
+            if (actionLabel != null && onAction != null)
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: scheme.primary,
+                  foregroundColor: scheme.onPrimary,
+                ),
+                onPressed: () => Navigator.of(dialogContext).pop('action'),
+                child: Text(actionLabel),
+              ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: isLastStep ? scheme.secondary : scheme.primary,
+                foregroundColor: isLastStep ? scheme.onSecondary : scheme.onPrimary,
+              ),
+              onPressed: () => Navigator.of(dialogContext).pop('next'),
+              child: Text(isLastStep ? 'Finish' : 'Next'),
+            ),
+          ],
         );
       },
+    );
+
+    if (result == 'skip') return false;
+
+    if (result == 'action' && onAction != null) {
+      await onAction();
+      return true;
+    }
+
+    return true;
+  }
+
+  Future<void> _focusSearchBar() async {
+    if (!mounted) return;
+    final scheme = Theme.of(context).colorScheme;
+    _searchFocusNode.requestFocus();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        backgroundColor: scheme.primaryContainer,
+        content: Text(
+          'Search bar is focused. Type to find properties.',
+          style: TextStyle(color: scheme.onPrimaryContainer),
+        ),
+      ),
     );
   }
 
@@ -1368,6 +1317,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       children: [
         // Search Bar with debounce
         TextField(
+          controller: _searchController,
+          focusNode: _searchFocusNode,
           onChanged: _onSearchChanged, // Use the debounced method
           decoration: InputDecoration(
             hintText: 'Search properties...',

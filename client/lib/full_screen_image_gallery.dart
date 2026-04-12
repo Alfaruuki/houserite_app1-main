@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class FullScreenImageGallery extends StatefulWidget {
   final List<String> imageUrls;
@@ -52,6 +53,33 @@ class _FullScreenImageGalleryState extends State<FullScreenImageGallery> {
     }
   }
 
+  Future<void> _downloadCurrentImage() async {
+    try {
+      final imageUrl = widget.imageUrls[currentIndex];
+      final uri = Uri.parse(imageUrl);
+      final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+
+      if (!launched && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not open image download link')),
+        );
+        return;
+      }
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Opening image for download...')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to download image: $e')),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -64,6 +92,11 @@ class _FullScreenImageGalleryState extends State<FullScreenImageGallery> {
           onPressed: () => Navigator.pop(context),
         ),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.download, color: Colors.white),
+            tooltip: 'Download image',
+            onPressed: _downloadCurrentImage,
+          ),
           Padding(
             padding: const EdgeInsets.all(16.0),
             child: Text(

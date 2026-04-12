@@ -321,6 +321,35 @@ class _ApartmentDetailPageState extends State<ApartmentDetailPage> {
     }
   }
 
+  Future<void> _downloadMedia(String mediaUrl, String mediaType) async {
+    try {
+      final uri = Uri.parse(mediaUrl);
+      final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+
+      if (!launched && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not open $mediaType download link')),
+        );
+        return;
+      }
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Opening $mediaType for download...'),
+            duration: const Duration(seconds: 2),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to download $mediaType: $e')),
+        );
+      }
+    }
+  }
+
   Future<void> _launchAppWebsite() async {
     const url = 'https://houseriteapp.com';
     if (await canLaunch(url)) {
@@ -578,6 +607,25 @@ class _ApartmentDetailPageState extends State<ApartmentDetailPage> {
                           ],
                         ),
                       ),
+                    if (widget.imageUrls.isNotEmpty)
+                      Positioned(
+                        top: 16,
+                        right: 16,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: Colors.black.withOpacity(0.45),
+                            shape: BoxShape.circle,
+                          ),
+                          child: IconButton(
+                            tooltip: 'Download image',
+                            icon: const Icon(Icons.download, color: Colors.white),
+                            onPressed: () {
+                              final currentImage = widget.imageUrls[_currentImageIndex];
+                              _downloadMedia(currentImage, 'image');
+                            },
+                          ),
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -647,6 +695,15 @@ class _ApartmentDetailPageState extends State<ApartmentDetailPage> {
                           style: TextStyle(color: Colors.white),
                         )
                             : CircularProgressIndicator(),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: () => _downloadMedia(widget.videoUrl!, 'video'),
+                        icon: const Icon(Icons.download),
+                        label: const Text('Download Video'),
                       ),
                     ),
                     SizedBox(height: 20),

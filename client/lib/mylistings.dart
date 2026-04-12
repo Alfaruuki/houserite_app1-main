@@ -129,31 +129,18 @@ class _MyListingsPageState extends State<MyListingsPage> {
         return;
       }
 
-      final currentUser = await ApiService.getCurrentUser(token: token);
-      final currentUserId = currentUser['id']?.toString();
-
-      if (currentUserId == null || currentUserId.isEmpty) {
-        setState(() => _isLoadingListings = false);
-        return;
-      }
-
-      // Fetch listings and enforce client-side owner filtering for extra safety
+      // Backend already scopes non-admin users to their own listings.
       final listingsResponse = await ApiService.getProperties(
         token: token,
         limit: 100,
       );
 
-      final userListings = listingsResponse.where((listing) {
-        final listingUserId = listing['user_id']?.toString();
-        return listingUserId == currentUserId;
-      }).toList();
-
-      final pendingResponse = userListings.where((listing) {
+      final pendingResponse = listingsResponse.where((listing) {
         final status = (listing['status'] ?? '').toString().toLowerCase();
         return status == 'pending';
       }).toList();
 
-      final approvedResponse = userListings.where((listing) {
+      final approvedResponse = listingsResponse.where((listing) {
         final status = (listing['status'] ?? '').toString().toLowerCase();
         return status == 'approved';
       }).toList();

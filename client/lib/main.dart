@@ -36,6 +36,9 @@ import 'package:app_links/app_links.dart';
 import 'dart:async';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
+import 'package:in_app_update/in_app_update.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 void main() async {
   debugPrint('🚀 App starting...');
@@ -96,6 +99,65 @@ class HouseriteAppState extends State<HouseriteApp> {
     _checkAuthState();
     // Initialize deep link handling
     _initDeepLinkListener();
+    // Check for mandatory app updates (Android Play Store installs)
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _checkForMandatoryUpdate();
+    });
+  }
+
+  Future<void> _checkForMandatoryUpdate() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
+      return;
+    }
+
+    try {
+      final updateInfo = await InAppUpdate.checkForUpdate();
+
+      if (updateInfo.updateAvailability == UpdateAvailability.updateAvailable) {
+        if (updateInfo.immediateUpdateAllowed) {
+          await InAppUpdate.performImmediateUpdate();
+          return;
+        }
+
+        await _showForceUpdateDialog();
+      }
+    } catch (e) {
+      debugPrint('⚠️ In-app update check failed: $e');
+    }
+  }
+
+  Future<void> _showForceUpdateDialog() async {
+    final context = _navigatorKey.currentContext;
+    if (context == null) return;
+
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) {
+        return PopScope(
+          canPop: false,
+          child: AlertDialog(
+            title: const Text('Update Required'),
+            content: const Text(
+              'A new version of Houserite is available. Please update to continue using the app.',
+            ),
+            actions: [
+              ElevatedButton(
+                onPressed: () async {
+                  await _openPlayStoreForUpdate();
+                },
+                child: const Text('Update Now'),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _openPlayStoreForUpdate() async {
+    final uri = Uri.parse('https://play.google.com/store/apps/details?id=com.houserite.app');
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
   void _initDeepLinkListener() {

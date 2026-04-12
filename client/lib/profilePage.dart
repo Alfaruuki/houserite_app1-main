@@ -43,9 +43,9 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Future<void> _registerDeviceToken() async {
     try {
-      final fcmToken = await NotificationService.registerDeviceToken();
+      final token = await ApiService.getValidToken();
+      final fcmToken = await NotificationService.registerDeviceToken(token: token);
       if (fcmToken != null) {
-        // TODO: Send FCM token to backend API for user registration
         debugPrint('✅ FCM Token registered: $fcmToken');
       }
     } catch (e) {
@@ -55,6 +55,27 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Future<void> _loadNotificationPreferences() async {
     try {
+      final token = await ApiService.getValidToken();
+      if (token != null && token.isNotEmpty) {
+        final prefs = await ApiService.getNotificationPreferences(token: token);
+
+        setState(() {
+          _notificationsEnabled = prefs['notifications_enabled'] ?? true;
+          _propertyAlertsEnabled = prefs['property_alerts_enabled'] ?? true;
+          _messageAlertsEnabled = prefs['message_alerts_enabled'] ?? true;
+        });
+
+        // Keep local cache in sync
+        await _secureStorage.write(
+            key: 'notifications_enabled', value: _notificationsEnabled.toString());
+        await _secureStorage.write(
+            key: 'property_alerts_enabled', value: _propertyAlertsEnabled.toString());
+        await _secureStorage.write(
+            key: 'message_alerts_enabled', value: _messageAlertsEnabled.toString());
+        return;
+      }
+
+      // Fallback to local cache when unauthenticated
       final notificationsEnabled = await _secureStorage.read(key: 'notifications_enabled');
       final propertyAlertsEnabled = await _secureStorage.read(key: 'property_alerts_enabled');
       final messageAlertsEnabled = await _secureStorage.read(key: 'message_alerts_enabled');
@@ -74,16 +95,16 @@ class _ProfilePageState extends State<ProfilePage> {
       await _secureStorage.write(key: key, value: value.toString());
       debugPrint('Saved $key: $value');
 
-      // TODO: Update preferences on backend
-      // if (_token != null) {
-      //   await NotificationService.updateNotificationPreferences(
-      //     notificationsEnabled: _notificationsEnabled,
-      //     propertyAlertsEnabled: _propertyAlertsEnabled,
-      //     messageAlertsEnabled: _messageAlertsEnabled,
-      //     newsletterEnabled: _newsletterEnabled,
-      //     token: _token!,
-      //   );
-      // }
+      final token = await ApiService.getValidToken();
+      if (token != null && token.isNotEmpty) {
+        await NotificationService.updateNotificationPreferences(
+          notificationsEnabled: _notificationsEnabled,
+          propertyAlertsEnabled: _propertyAlertsEnabled,
+          messageAlertsEnabled: _messageAlertsEnabled,
+          newsletterEnabled: false,
+          token: token,
+        );
+      }
     } catch (e) {
       debugPrint('Error saving notification preference: $e');
     }
@@ -511,6 +532,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       _saveNotificationPreference('notifications_enabled', value);
                       if (value) {
                         _requestNotificationPermission();
+                        _registerDeviceToken();
                       }
                     },
                     theme: theme,

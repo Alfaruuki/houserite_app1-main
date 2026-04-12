@@ -603,6 +603,81 @@ class ApiService {
     }
   }
 
+  // REGISTER FCM TOKEN
+  static Future<Map<String, dynamic>> registerFcmToken({
+    required String fcmToken,
+    String? token,
+  }) async {
+    try {
+      final authToken = token ?? await getValidToken();
+      if (authToken == null || authToken.isEmpty) {
+        throw Exception('No valid authentication token found');
+      }
+
+      final response = await http.post(
+        Uri.parse('$baseUrl/api/v1/notifications/register-token'),
+        headers: await getHeaders(token: authToken),
+        body: jsonEncode({'fcm_token': fcmToken}),
+      );
+
+      return _handleResponse(response);
+    } catch (e) {
+      throw Exception('Failed to register FCM token: $e');
+    }
+  }
+
+  // GET NOTIFICATION PREFERENCES
+  static Future<Map<String, dynamic>> getNotificationPreferences({
+    String? token,
+  }) async {
+    try {
+      final authToken = token ?? await getValidToken();
+      if (authToken == null || authToken.isEmpty) {
+        throw Exception('No valid authentication token found');
+      }
+
+      final response = await http.get(
+        Uri.parse('$baseUrl/api/v1/notifications/preferences'),
+        headers: await getHeaders(token: authToken),
+      );
+
+      return _handleResponse(response);
+    } catch (e) {
+      throw Exception('Failed to fetch notification preferences: $e');
+    }
+  }
+
+  // UPDATE NOTIFICATION PREFERENCES
+  static Future<Map<String, dynamic>> updateNotificationPreferences({
+    required bool notificationsEnabled,
+    required bool propertyAlertsEnabled,
+    required bool messageAlertsEnabled,
+    required bool newsletterEnabled,
+    String? token,
+  }) async {
+    try {
+      final authToken = token ?? await getValidToken();
+      if (authToken == null || authToken.isEmpty) {
+        throw Exception('No valid authentication token found');
+      }
+
+      final response = await http.put(
+        Uri.parse('$baseUrl/api/v1/notifications/preferences'),
+        headers: await getHeaders(token: authToken),
+        body: jsonEncode({
+          'notifications_enabled': notificationsEnabled,
+          'property_alerts_enabled': propertyAlertsEnabled,
+          'message_alerts_enabled': messageAlertsEnabled,
+          'newsletter_enabled': newsletterEnabled,
+        }),
+      );
+
+      return _handleResponse(response);
+    } catch (e) {
+      throw Exception('Failed to update notification preferences: $e');
+    }
+  }
+
   // GET ALL USERS (Admin only)
   static Future<List<Map<String, dynamic>>> getUsers({
     required String token,

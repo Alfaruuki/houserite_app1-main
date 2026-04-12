@@ -11,7 +11,12 @@ class TermsOfServiceScreen extends StatefulWidget {
 class _TermsOfServiceScreenState extends State<TermsOfServiceScreen> {
   String? _termsContent;
   bool _isLoading = true;
-  String? _error;
+  static const String _contactPhone = '+234 814 512 0263';
+
+  String _normalizeContactPhone(String content) {
+    final phonePattern = RegExp(r'(\+?234[\s-]?\d{3}[\s-]?\d{3}[\s-]?\d{4}|0\d{10})');
+    return content.replaceAll(phonePattern, _contactPhone);
+  }
 
   @override
   void initState() {
@@ -24,15 +29,16 @@ class _TermsOfServiceScreenState extends State<TermsOfServiceScreen> {
       final content = await ApiService.getContent(
         contentType: 'terms_and_conditions',
       );
+      final rawContent = content['content'] ?? _getDefaultTerms();
       
       setState(() {
-        _termsContent = content['content'] ?? _getDefaultTerms();
+        _termsContent = _normalizeContactPhone(rawContent);
         _isLoading = false;
       });
     } catch (e) {
       debugPrint('Error loading terms: $e');
       setState(() {
-        _termsContent = _getDefaultTerms();
+        _termsContent = _normalizeContactPhone(_getDefaultTerms());
         _isLoading = false;
       });
     }
@@ -86,8 +92,8 @@ These terms are governed by Nigerian law. Disputes shall be resolved in Nigerian
 
 12. Contact Information
 For questions about these Terms of Service, contact us at:
-Email: info@houserite.com.ng
-Phone: +234 800 000 0000
+Email: houseriteservices@gmail.com
+Phone: +234 814 512 0263
 Website: www.houserite.com.ng''';
   }
 

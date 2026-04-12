@@ -11,7 +11,12 @@ class PrivacyPolicyScreen extends StatefulWidget {
 class _PrivacyPolicyScreenState extends State<PrivacyPolicyScreen> {
   String? _privacyContent;
   bool _isLoading = true;
-  String? _error;
+  static const String _contactPhone = '+234 814 512 0263';
+
+  String _normalizeContactPhone(String content) {
+    final phonePattern = RegExp(r'(\+?234[\s-]?\d{3}[\s-]?\d{3}[\s-]?\d{4}|0\d{10})');
+    return content.replaceAll(phonePattern, _contactPhone);
+  }
 
   @override
   void initState() {
@@ -24,15 +29,16 @@ class _PrivacyPolicyScreenState extends State<PrivacyPolicyScreen> {
       final content = await ApiService.getContent(
         contentType: 'privacy_policy',
       );
+      final rawContent = content['content'] ?? _getDefaultPrivacy();
       
       setState(() {
-        _privacyContent = content['content'] ?? _getDefaultPrivacy();
+        _privacyContent = _normalizeContactPhone(rawContent);
         _isLoading = false;
       });
     } catch (e) {
       debugPrint('Error loading privacy policy: $e');
       setState(() {
-        _privacyContent = _getDefaultPrivacy();
+        _privacyContent = _normalizeContactPhone(_getDefaultPrivacy());
         _isLoading = false;
       });
     }
@@ -126,13 +132,8 @@ We may update this policy. Continued use after changes constitutes acceptance. S
 12. Contact Us
 
 For privacy concerns or data requests:
-Email: info@houserite.com.ng
-Phone: +234 800 000 0000
-Address: [Your Business Address]
-
-13. Data Protection Officer
-
-Contact our Data Protection Officer at: dpo@houserite.com.ng''';
+Email: houseriteservices@gmail.com
+Phone: +234 814 512 0263''';
   }
 
   @override

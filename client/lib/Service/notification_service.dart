@@ -2,6 +2,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:houseriteapp/Service/api_service.dart';
 
 // Top-level function to handle background messages
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
@@ -36,6 +37,20 @@ class NotificationService {
 
       // Set up background message handler
       FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
+
+      // Keep backend token in sync when FCM rotates device token
+      _firebaseMessaging.onTokenRefresh.listen((newToken) async {
+        await _secureStorage.write(key: 'fcm_token', value: newToken);
+        try {
+          final authToken = await ApiService.getValidToken();
+          if (authToken != null && authToken.isNotEmpty) {
+            await ApiService.registerFcmToken(fcmToken: newToken, token: authToken);
+            debugPrint('✅ FCM token refresh synced to backend');
+          }
+        } catch (e) {
+          debugPrint('⚠️ Failed to sync refreshed FCM token: $e');
+        }
+      });
 
       // Handle notification tap
       FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
@@ -298,22 +313,25 @@ class NotificationService {
   }
 
   // Get FCM token and register with backend
-  static Future<String?> registerDeviceToken() async {
+  static Future<String?> registerDeviceToken({String? token}) async {
     try {
-      final token = await _firebaseMessaging.getToken();
-      debugPrint('FCM Token: $token');
+      final fcmToken = await _firebaseMessaging.getToken();
+      debugPrint('FCM Token: $fcmToken');
 
-      if (token != null) {
+      if (fcmToken != null) {
         // Save token locally
-        await _secureStorage.write(key: 'fcm_token', value: token);
+        await _secureStorage.write(key: 'fcm_token', value: fcmToken);
 
-        // TODO: Send token to backend API endpoint
-        // await ApiService.registerDeviceToken(token);
+        // Send token to backend API endpoint when authenticated
+        final authToken = token ?? await ApiService.getValidToken();
+        if (authToken != null && authToken.isNotEmpty) {
+          await ApiService.registerFcmToken(fcmToken: fcmToken, token: authToken);
+        }
 
         debugPrint('✅ Device token registered');
       }
 
-      return token;
+      return fcmToken;
     } catch (e) {
       debugPrint('Error getting FCM token: $e');
       return null;
@@ -329,16 +347,13 @@ class NotificationService {
     required String token,
   }) async {
     try {
-      // TODO: Call backend endpoint to save preferences
-      // await ApiService.updateNotificationPreferences(
-      //   token: token,
-      //   preferences: {
-      //     'notifications_enabled': notificationsEnabled,
-      //     'property_alerts_enabled': propertyAlertsEnabled,
-      //     'message_alerts_enabled': messageAlertsEnabled,
-      //     'newsletter_enabled': newsletterEnabled,
-      //   },
-      // );
+      await ApiService.updateNotificationPreferences(
+        notificationsEnabled: notificationsEnabled,
+        propertyAlertsEnabled: propertyAlertsEnabled,
+        messageAlertsEnabled: messageAlertsEnabled,
+        newsletterEnabled: newsletterEnabled,
+        token: token,
+      );
 
       debugPrint('✅ Notification preferences updated');
     } catch (e) {

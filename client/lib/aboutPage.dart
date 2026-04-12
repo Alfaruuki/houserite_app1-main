@@ -236,7 +236,7 @@ class AboutPage extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             _buildContactItem(Icons.email, 'houseriteservices@gmail.com', theme),
-            _buildContactItem(Icons.phone, '+234 800 000 0000', theme),
+            _buildContactItem(Icons.phone, '+234 814 512 0263', theme),
             _buildContactItem(Icons.web, 'www.houserite.ng', theme),
           ],
         ),

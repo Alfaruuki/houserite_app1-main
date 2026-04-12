@@ -129,18 +129,34 @@ class _MyListingsPageState extends State<MyListingsPage> {
         return;
       }
 
-      // Fetch user's properties with different statuses
-      final pendingResponse = await ApiService.getProperties(
-        status: 'pending',
+      final currentUser = await ApiService.getCurrentUser(token: token);
+      final currentUserId = currentUser['id']?.toString();
+
+      if (currentUserId == null || currentUserId.isEmpty) {
+        setState(() => _isLoadingListings = false);
+        return;
+      }
+
+      // Fetch listings and enforce client-side owner filtering for extra safety
+      final listingsResponse = await ApiService.getProperties(
         token: token,
         limit: 100,
       );
 
-      final approvedResponse = await ApiService.getProperties(
-        status: 'approved',
-        token: token,
-        limit: 100,
-      );
+      final userListings = listingsResponse.where((listing) {
+        final listingUserId = listing['user_id']?.toString();
+        return listingUserId == currentUserId;
+      }).toList();
+
+      final pendingResponse = userListings.where((listing) {
+        final status = (listing['status'] ?? '').toString().toLowerCase();
+        return status == 'pending';
+      }).toList();
+
+      final approvedResponse = userListings.where((listing) {
+        final status = (listing['status'] ?? '').toString().toLowerCase();
+        return status == 'approved';
+      }).toList();
 
       setState(() {
         _pendingListings = List<Map<String, dynamic>>.from(pendingResponse);
@@ -423,9 +439,31 @@ class _MyListingsPageState extends State<MyListingsPage> {
 
   Future<void> _deleteListing(String id, bool isPending) async {
     try {
-      // TODO: Migrate to FastAPI
-      // await supabase.from('properties').delete().eq('uid', id);
-      await _loadListings();
+      if (id.isEmpty || id.startsWith('temp_')) {
+        setState(() {
+          _pendingListings.removeWhere((listing) =>
+              (listing['id']?.toString() ?? listing['uid']?.toString() ?? '') == id);
+        });
+        return;
+      }
+
+      final token = await const FlutterSecureStorage().read(key: 'auth_token');
+      if (token == null || token.isEmpty) {
+        throw Exception('You must be logged in to delete a listing');
+      }
+
+      await ApiService.deleteProperty(
+        propertyId: id,
+        token: token,
+      );
+
+      setState(() {
+        _pendingListings.removeWhere((listing) =>
+            (listing['id']?.toString() ?? listing['uid']?.toString() ?? '') == id);
+        _approvedListings.removeWhere((listing) =>
+            (listing['id']?.toString() ?? listing['uid']?.toString() ?? '') == id);
+      });
+
       ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Listing deleted successfully')));
     } catch (e) {
@@ -981,6 +1019,17 @@ class _MyListingsPageState extends State<MyListingsPage> {
                   ? Center(child: CircularProgressIndicator())
                   : ListView(
                 children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                    child: Text(
+                      'Only your own submissions are shown here.',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.grey.shade600,
+                        fontStyle: FontStyle.italic,
+                      ),
+                    ),
+                  ),
                   if (_pendingListings.isEmpty && _approvedListings.isEmpty)
                     Padding(
                       padding: const EdgeInsets.all(32.0),
@@ -1306,12 +1355,12 @@ class _MyListingsPageState extends State<MyListingsPage> {
   }
 
   Widget _buildListingCard(Map<String, dynamic> listing, bool isPending) {
-    final fulluid = listing['uid']?.toString() ?? 'N/A';
-    final isTemporary = fulluid.startsWith('temp_');
+    final listingId = listing['id']?.toString() ?? listing['uid']?.toString() ?? '';
+    final isTemporary = listingId.startsWith('temp_');
 
     final shortId = isTemporary
         ? 'TEMP'
-        : (fulluid.length >= 4 ? fulluid.substring(0, 4).toUpperCase() : fulluid.toUpperCase());
+      : (listingId.length >= 4 ? listingId.substring(0, 4).toUpperCase() : listingId.toUpperCase());
 
     final imageUrls = (listing['image_urls'] as List<dynamic>?)
         ?.cast<String>()
@@ -1470,7 +1519,7 @@ class _MyListingsPageState extends State<MyListingsPage> {
                       );
 
                       if (confirm == true) {
-                        await _deleteListing(listing['uid'], isPending);
+                        await _deleteListing(listingId, isPending);
                       }
                     },
                   ),

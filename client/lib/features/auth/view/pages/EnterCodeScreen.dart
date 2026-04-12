@@ -15,6 +15,7 @@ class _EnterCodeScreenState extends State<EnterCodeScreen> {
   final List<TextEditingController> _codeControllers = List.generate(6, (_) => TextEditingController());
   final List<FocusNode> _focusNodes = List.generate(6, (_) => FocusNode());
   bool _isLoading = false;
+  bool _isResending = false;
   String? _errorMessage;
   
 
@@ -75,6 +76,33 @@ class _EnterCodeScreenState extends State<EnterCodeScreen> {
       });
     } finally {
       setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _resendCode() async {
+    if (_isResending) return;
+
+    setState(() {
+      _isResending = true;
+      _errorMessage = null;
+    });
+
+    try {
+      await ApiService.forgotPassword(email: widget.email.trim());
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('A new verification code has been sent.')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to resend code: $e')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isResending = false);
+      }
     }
   }
 
@@ -174,10 +202,14 @@ class _EnterCodeScreenState extends State<EnterCodeScreen> {
             const SizedBox(height: 20),
 
             TextButton(
-              onPressed: () {
-                // Resend code
-              },
-              child: const Text('Resend Code'),
+              onPressed: _isResending ? null : _resendCode,
+              child: _isResending
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('Resend Code'),
             ),
           ],
         ),

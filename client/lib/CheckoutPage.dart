@@ -418,6 +418,19 @@ Amount: ${_formatPrice(widget.propertyPrice)}
           : (_paymentSuccess
           ? SingleChildScrollView(child: _buildSuccessView(themeProvider, theme))
           : _buildCheckoutForm(themeProvider, theme)),
+      bottomNavigationBar: (!_isLoadingUserData && !_paymentSuccess)
+          ? SafeArea(
+              top: false,
+              child: Container(
+                padding: const EdgeInsets.all(16.0),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.surface,
+                  border: Border(top: BorderSide(color: theme.dividerColor)),
+                ),
+                child: _buildGenerateInvoiceButton(theme),
+              ),
+            )
+          : null,
     );
   }
 
@@ -550,22 +563,26 @@ Amount: ${_formatPrice(widget.propertyPrice)}
           ),
           const SizedBox(height: 16),
           _buildBankTransferInfo(themeProvider, theme),
-          const SizedBox(height: 24),
+          const SizedBox(height: 96),
+        ],
+      ),
+    );
+  }
 
-          // Generate Invoice Button
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                backgroundColor: theme.colorScheme.primary,
-                foregroundColor: theme.colorScheme.onPrimary,
-              ),
-              onPressed: (_isGeneratingInvoice || _isLoadingUserData)
-                  ? null
-                  : _generateInvoice,
-              child: _isGeneratingInvoice
-                  ? const SizedBox(
+  Widget _buildGenerateInvoiceButton(ThemeData theme) {
+    return SizedBox(
+      width: double.infinity,
+      child: ElevatedButton(
+        style: ElevatedButton.styleFrom(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          backgroundColor: theme.colorScheme.primary,
+          foregroundColor: theme.colorScheme.onPrimary,
+        ),
+        onPressed: (_isGeneratingInvoice || _isLoadingUserData)
+            ? null
+            : _generateInvoice,
+        child: _isGeneratingInvoice
+            ? const SizedBox(
                 width: 20,
                 height: 20,
                 child: CircularProgressIndicator(
@@ -573,22 +590,17 @@ Amount: ${_formatPrice(widget.propertyPrice)}
                   valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                 ),
               )
-                  : Row(
+            : const Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(Icons.receipt_long, size: 24),
-                  const SizedBox(width: 10),
+                  SizedBox(width: 10),
                   Text(
                     'Generate Invoice',
                     style: TextStyle(fontSize: 18),
                   ),
                 ],
               ),
-            ),
-          ),
-
-          const SizedBox(height: 8),
-        ],
       ),
     );
   }

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
 import 'package:country_code_picker/country_code_picker.dart';
 import 'package:houseriteapp/Service/api_service.dart';
-import 'package:houseriteapp/termsOfServicePage.dart';
+import 'package:houseriteapp/termsofservicepage.dart';
 
 class SignupPage extends StatefulWidget {
   const SignupPage({super.key});

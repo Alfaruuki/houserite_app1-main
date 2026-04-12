@@ -11,6 +11,10 @@ val keystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
 val keystorePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
 val keyAliasValue = System.getenv("ANDROID_KEY_ALIAS")
 val keyPasswordValue = System.getenv("ANDROID_KEY_PASSWORD")
+val hasReleaseSigningCredentials = !keystorePassword.isNullOrBlank() &&
+    !keyAliasValue.isNullOrBlank() &&
+    !keyPasswordValue.isNullOrBlank() &&
+    file(keystorePath).exists()
 
 android {
     namespace = "com.houserite.houseriteapp"
@@ -41,7 +45,7 @@ android {
 
     signingConfigs {
         create("release") {
-            if (keystorePassword != null && keyAliasValue != null && keyPasswordValue != null) {
+            if (hasReleaseSigningCredentials) {
                 keyAlias = keyAliasValue
                 keyPassword = keyPasswordValue
                 storeFile = file(keystorePath)
@@ -52,7 +56,9 @@ android {
 
     buildTypes {
         release {
-            signingConfig = signingConfigs.getByName("release")
+            if (hasReleaseSigningCredentials) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
 }

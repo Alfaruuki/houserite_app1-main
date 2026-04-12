@@ -13,6 +13,7 @@ import 'package:houseriteapp/ThemeProvider.dart';
 import 'package:houseriteapp/Service/api_service.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:houseriteapp/main.dart';
+import 'package:houseriteapp/mylistings.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -26,6 +27,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   int _unreadMessageCount = 0;
   StreamSubscription<List<Map<String, dynamic>>>? _messageSubscription;
   final _secureStorage = const FlutterSecureStorage();
+  bool _isShowingOnboarding = false;
   Timer? _messagePollingTimer;
 
   // Track viewed properties to avoid duplicate increments
@@ -74,6 +76,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     _setupRealtimeSubscription();
     // Start polling to refresh message count every 5 seconds
     _startMessagePolling();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _maybeShowFirstLoginOnboarding();
+    });
   }
 
   void _startMessagePolling() {
@@ -411,6 +416,305 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         _loadingUser = false;
       });
     }
+  }
+
+  String? _extractUserIdFromToken(String token) {
+    try {
+      final parts = token.split('.');
+      if (parts.length != 3) return null;
+
+      String payload = parts[1].replaceAll('-', '+').replaceAll('_', '/');
+      while (payload.length % 4 != 0) {
+        payload += '=';
+      }
+
+      final decoded = utf8.decode(base64Decode(payload));
+      final Map<String, dynamic> payloadMap = jsonDecode(decoded) as Map<String, dynamic>;
+      final userId = payloadMap['sub'];
+      return userId?.toString();
+    } catch (e) {
+      debugPrint('Could not decode token payload for onboarding: $e');
+      return null;
+    }
+  }
+
+  Future<void> _maybeShowFirstLoginOnboarding() async {
+    if (!mounted || _isShowingOnboarding) return;
+
+    try {
+      final token = await _secureStorage.read(key: 'auth_token');
+      if (token == null || token.isEmpty) return;
+
+      final userId = _extractUserIdFromToken(token);
+      if (userId == null || userId.isEmpty) return;
+
+      final onboardingKey = 'onboarding_seen_$userId';
+      final hasSeenOnboarding = await _secureStorage.read(key: onboardingKey);
+
+      if (hasSeenOnboarding == 'true' || !mounted) {
+        return;
+      }
+
+      _isShowingOnboarding = true;
+      await Future.delayed(const Duration(milliseconds: 250));
+      if (!mounted) return;
+
+      await _showOnboardingTour();
+      await _secureStorage.write(key: onboardingKey, value: 'true');
+    } catch (e) {
+      debugPrint('Error checking onboarding state: $e');
+    } finally {
+      _isShowingOnboarding = false;
+    }
+  }
+
+  Future<void> _showOnboardingTour() async {
+    if (!mounted) return;
+
+    // Each step: icon, title, description, optional actionLabel + actionCallback
+    final List<Map<String, dynamic>> steps = [
+      {
+        'icon': Icons.home_work_rounded,
+        'title': 'Welcome to Houserite 🏠',
+        'description':
+            'Your one-stop platform for finding and listing verified properties across Nigeria. Let\'s quickly show you around.',
+        'actionLabel': null,
+      },
+      {
+        'icon': Icons.search_rounded,
+        'title': 'Search & Filter',
+        'description':
+            'Use the search bar and filters (price, type, location) right on the home screen to find what you\'re looking for in seconds.',
+        'actionLabel': 'Try it now →',
+        'actionIsClose': true, // just close — search bar is already on the home screen
+      },
+      {
+        'icon': Icons.bookmark_rounded,
+        'title': 'Save Properties',
+        'description':
+            'Tap the bookmark icon on any listing to save it. Access all your saved properties from the Saved tab at the bottom.',
+        'actionLabel': 'View Saved →',
+        'actionIsClose': false,
+        'actionPage': 'saved',
+      },
+      {
+        'icon': Icons.add_home_work_rounded,
+        'title': 'List Your Property',
+        'description':
+            'Have a property to rent or sell? Submit your listing from My Listings — our team reviews and publishes it for you.',
+        'actionLabel': 'Submit a Listing →',
+        'actionIsClose': false,
+        'actionPage': 'mylistings',
+      },
+      {
+        'icon': Icons.message_rounded,
+        'title': 'Chat & Inquire',
+        'description':
+            'Open any property and tap "Message" to chat directly with the listing owner about pricing, availability, or visits.',
+        'actionLabel': 'Open Messages →',
+        'actionIsClose': false,
+        'actionPage': 'messages',
+      },
+    ];
+
+    final pageController = PageController();
+    int currentPage = 0;
+
+    // Capture the outer context before entering the dialog
+    final outerContext = context;
+
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (ctx, setDialogState) {
+            final bool isLastPage = currentPage == steps.length - 1;
+            final step = steps[currentPage];
+            final String? actionLabel = step['actionLabel'] as String?;
+
+            void doAction() {
+              Navigator.of(dialogContext).pop();
+              final page = step['actionPage'] as String?;
+              if (page == null) return;
+              if (page == 'saved') {
+                Navigator.push(
+                  outerContext,
+                  MaterialPageRoute(builder: (_) => SavedPage(favorites: _favorites)),
+                );
+              } else if (page == 'mylistings') {
+                Navigator.push(
+                  outerContext,
+                  MaterialPageRoute(builder: (_) => const MyListingsPage()),
+                );
+              } else if (page == 'messages') {
+                Navigator.push(
+                  outerContext,
+                  MaterialPageRoute(builder: (_) => const MessagesPage()),
+                );
+              }
+            }
+
+            return Dialog(
+              insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 20, 24, 20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Skip row
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          '${currentPage + 1} / ${steps.length}',
+                          style: TextStyle(color: Colors.grey[500], fontSize: 13),
+                        ),
+                        TextButton(
+                          onPressed: () => Navigator.of(dialogContext).pop(),
+                          child: const Text('Skip'),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+
+                    // PageView content
+                    SizedBox(
+                      height: 240,
+                      child: PageView.builder(
+                        controller: pageController,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: steps.length,
+                        onPageChanged: (index) => setDialogState(() => currentPage = index),
+                        itemBuilder: (_, index) {
+                          final item = steps[index];
+                          return Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              CircleAvatar(
+                                radius: 36,
+                                backgroundColor: Colors.blue.withValues(alpha: 0.1),
+                                child: Icon(
+                                  item['icon'] as IconData,
+                                  color: Colors.blue,
+                                  size: 38,
+                                ),
+                              ),
+                              const SizedBox(height: 18),
+                              Text(
+                                item['title'] as String,
+                                style: const TextStyle(
+                                  fontSize: 19,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
+                              const SizedBox(height: 10),
+                              Text(
+                                item['description'] as String,
+                                style: TextStyle(fontSize: 14, color: Colors.grey[700], height: 1.45),
+                                textAlign: TextAlign.center,
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+
+                    const SizedBox(height: 16),
+
+                    // Dot indicators
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: List.generate(
+                        steps.length,
+                        (index) => AnimatedContainer(
+                          duration: const Duration(milliseconds: 200),
+                          margin: const EdgeInsets.symmetric(horizontal: 4),
+                          height: 8,
+                          width: currentPage == index ? 20 : 8,
+                          decoration: BoxDecoration(
+                            color: currentPage == index ? Colors.blue : Colors.grey.shade300,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 20),
+
+                    // Action button (takes user to the real feature)
+                    if (actionLabel != null)
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          onPressed: () {
+                            if (step['actionIsClose'] == true) {
+                              Navigator.of(dialogContext).pop();
+                            } else {
+                              doAction();
+                            }
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.blue,
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                          ),
+                          child: Text(actionLabel, style: const TextStyle(fontSize: 15)),
+                        ),
+                      ),
+
+                    if (actionLabel != null) const SizedBox(height: 8),
+
+                    // Back / Next row
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        TextButton(
+                          onPressed: currentPage == 0
+                              ? null
+                              : () {
+                                  pageController.previousPage(
+                                    duration: const Duration(milliseconds: 220),
+                                    curve: Curves.easeInOut,
+                                  );
+                                },
+                          child: const Text('Back'),
+                        ),
+                        ElevatedButton(
+                          onPressed: () {
+                            if (isLastPage) {
+                              Navigator.of(dialogContext).pop();
+                            } else {
+                              pageController.nextPage(
+                                duration: const Duration(milliseconds: 220),
+                                curve: Curves.easeInOut,
+                              );
+                            }
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: isLastPage ? Colors.green : Colors.blue,
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                          child: Text(isLastPage ? '🎉 Get Started' : 'Next →'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
   }
 
   Future<void> _showLogoutDialog() async {

@@ -16,6 +16,32 @@ class MyListingsPage extends StatefulWidget {
 }
 
 class _MyListingsPageState extends State<MyListingsPage> {
+
+    Future<void> _markListingAsSold(String listingId) async {
+      try {
+        final token = await const FlutterSecureStorage().read(key: 'auth_token');
+        if (token == null || token.isEmpty) {
+          throw Exception('You must be logged in to update a listing');
+        }
+        await ApiService.updateProperty(
+          propertyId: listingId,
+          propertyUpdate: {'status': 'sold'},
+          token: token,
+        );
+        await _loadListings();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Listing marked as SOLD!')),
+          );
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Error marking as sold: $e')),
+          );
+        }
+      }
+    }
   final _formKey = GlobalKey<FormState>();
   final TextEditingController _titleController = TextEditingController();
   final TextEditingController _priceController = TextEditingController();
@@ -1362,6 +1388,8 @@ class _MyListingsPageState extends State<MyListingsPage> {
     final houseriteCharges = (listing['houserite_charges'] as num?)?.toDouble() ?? 0;
     final servicePercentage = (listing['service_charge_percentage'] as num?)?.toDouble() ?? 0;
 
+    final status = (listing['status'] ?? '').toString().toLowerCase();
+
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Padding(
@@ -1483,9 +1511,53 @@ class _MyListingsPageState extends State<MyListingsPage> {
                       ? Colors.blue.shade100
                       : (isPending ? Colors.orange.shade100 : Colors.green.shade100),
                 ),
-                if (!isTemporary)
+                if (!isTemporary) ...[
+                  // Mark as Sold button for approved listings that are not sold
+                  if (!isPending && status != 'sold')
+                    Tooltip(
+                      message: 'Mark as Sold',
+                      child: Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: Colors.blue.shade50,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: IconButton(
+                          icon: Icon(Icons.check_circle_rounded, color: Colors.lightGreen.shade700),
+                          iconSize: 24,
+                          padding: EdgeInsets.zero,
+                          splashRadius: 22,
+                          onPressed: () async {
+                            final confirm = await showDialog<bool>(
+                              context: context,
+                              builder: (context) => AlertDialog(
+                                title: const Text('Mark as Sold'),
+                                content: const Text('Are you sure you want to mark this listing as SOLD?'),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () => Navigator.pop(context, false),
+                                    child: const Text('Cancel'),
+                                  ),
+                                  TextButton(
+                                    onPressed: () => Navigator.pop(context, true),
+                                    style: TextButton.styleFrom(
+                                      foregroundColor: Theme.of(context).colorScheme.primary,
+                                    ),
+                                    child: const Text('Mark as Sold'),
+                                  ),
+                                ],
+                              ),
+                            );
+                            if (confirm == true) {
+                              await _markListingAsSold(listingId);
+                            }
+                          },
+                        ),
+                      ),
+                    ),
                   IconButton(
-                    icon: const Icon(Icons.delete, color: Colors.red),
+                    icon: Icon(Icons.delete, color: Theme.of(context).colorScheme.error),
                     onPressed: () async {
                       final confirm = await showDialog<bool>(
                         context: context,
@@ -1499,17 +1571,21 @@ class _MyListingsPageState extends State<MyListingsPage> {
                             ),
                             TextButton(
                               onPressed: () => Navigator.pop(context, true),
-                              child: const Text('Delete', style: TextStyle(color: Colors.red)),
+                              style: TextButton.styleFrom(
+                                foregroundColor: Theme.of(context).colorScheme.error,
+                              ),
+                              child: const Text('Delete'),
                             ),
                           ],
                         ),
                       );
-
                       if (confirm == true) {
                         await _deleteListing(listingId, isPending);
                       }
                     },
                   ),
+                ],
+
               ],
             ),
           ],

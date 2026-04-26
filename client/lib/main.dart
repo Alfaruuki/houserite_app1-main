@@ -84,6 +84,8 @@ class HouseriteApp extends StatefulWidget {
 }
 
 class HouseriteAppState extends State<HouseriteApp> {
+  // Static instance for global access (for notification routing)
+  static HouseriteAppState? instance;
   // ADD: Secure storage for JWT tokens
   final FlutterSecureStorage _secureStorage = const FlutterSecureStorage();
   bool _isLoading = true;
@@ -95,6 +97,7 @@ class HouseriteAppState extends State<HouseriteApp> {
   @override
   void initState() {
     super.initState();
+    instance = this;
     // Check auth state asynchronously (non-blocking)
     _checkAuthState();
     // Initialize deep link handling
@@ -205,8 +208,22 @@ class HouseriteAppState extends State<HouseriteApp> {
 
   @override
   void dispose() {
+    instance = null;
     _deepLinkSubscription.cancel();
     super.dispose();
+  }
+
+  // Static method to route to homepage, prompting login if needed
+  static Future<void> handleNotificationNavigationToHome() async {
+    final state = HouseriteAppState.instance;
+    if (state == null) return;
+    final isLoggedIn = state._currentUser != null;
+    final nav = state._navigatorKey.currentState;
+    if (isLoggedIn) {
+      nav?.pushNamedAndRemoveUntil('/home', (route) => false);
+    } else {
+      nav?.pushNamedAndRemoveUntil('/login', (route) => false);
+    }
   }
 
   Future<void> _checkAuthState() async {

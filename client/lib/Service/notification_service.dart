@@ -3,6 +3,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:houseriteapp/Service/api_service.dart';
+import 'package:houseriteapp/main.dart';
 
 // Top-level function to handle background messages
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
@@ -86,12 +87,11 @@ class NotificationService {
       const AndroidInitializationSettings androidSettings =
           AndroidInitializationSettings('@mipmap/ic_launcher');
 
-      final DarwinInitializationSettings iOSSettings =
-          DarwinInitializationSettings(
+
+      final DarwinInitializationSettings iOSSettings = DarwinInitializationSettings(
         requestSoundPermission: true,
         requestBadgePermission: true,
         requestAlertPermission: true,
-        onDidReceiveLocalNotification: _onDidReceiveLocalNotification,
       );
 
       final InitializationSettings initSettings = InitializationSettings(
@@ -99,8 +99,10 @@ class NotificationService {
         iOS: iOSSettings,
       );
 
+
+
       await _localNotifications.initialize(
-        initSettings,
+        settings: initSettings,
         onDidReceiveNotificationResponse: _onDidReceiveNotificationResponse,
       );
 
@@ -219,11 +221,13 @@ class NotificationService {
         iOS: iOSDetails,
       );
 
+
+
       await _localNotifications.show(
-        DateTime.now().millisecond,
-        title,
-        body,
-        notificationDetails,
+        id: DateTime.now().millisecondsSinceEpoch ~/ 1000,
+        title: title,
+        body: body,
+        notificationDetails: notificationDetails,
         payload: payload,
       );
 
@@ -257,15 +261,7 @@ class NotificationService {
     }
   }
 
-  static void _onDidReceiveLocalNotification(
-    int id,
-    String? title,
-    String? body,
-    String? payload,
-  ) {
-    debugPrint('Local notification tapped: $title');
-    handleNotificationPayload({'type': payload});
-  }
+  // Removed: _onDidReceiveLocalNotification (no longer supported in v21+)
 
   static void _onDidReceiveNotificationResponse(
     NotificationResponse notificationResponse,
@@ -282,28 +278,33 @@ class NotificationService {
   static Future<void> handleNotificationPayload(
       Map<String, dynamic> data) async {
     try {
-      final notificationType = data['type'] ?? 'default';
-      debugPrint('Handling notification payload: $notificationType');
+      final notificationType = data['type'] ?? data['notification_type'] ?? 'default';
+      final deepLink = data['deep_link'] ?? '';
+      debugPrint('Handling notification payload: $notificationType, deepLink: $deepLink');
 
-      // Handle different notification types
+      // If notification is for property approval/listed, or deep link is home, route accordingly
+      if (notificationType == 'property_approved' || deepLink == 'houserite://home') {
+        // Use static method from main.dart
+        await Future.delayed(const Duration(milliseconds: 300)); // Give navigator time to be ready
+        // ignore: use_build_context_synchronously
+        await HouseriteAppState.handleNotificationNavigationToHome();
+        return;
+      }
+
+      // Handle other notification types as before
       switch (notificationType) {
         case 'property_alert':
           final propertyId = data['property_id'];
-          // Navigate to property details
           debugPrint('Navigate to property: $propertyId');
+          // Optionally, route to property detail if needed
           break;
-
         case 'message_alert':
           final conversationId = data['conversation_id'];
-          // Navigate to messages
           debugPrint('Navigate to messages: $conversationId');
           break;
-
         case 'newsletter':
-          // Navigate to home or featured section
           debugPrint('Navigate to home page');
           break;
-
         default:
           debugPrint('Unknown notification type: $notificationType');
       }

@@ -307,6 +307,18 @@ async def approve_property(
     db_property = crud.approve_property(db, property_id)
     if not db_property:
         raise HTTPException(status_code=404, detail="Property not found")
+
+    # Send push notification to property owner if possible
+    owner = db.query(models.User).filter(models.User.id == db_property.user_id).first()
+    if owner and owner.fcm_token and owner.notifications_enabled and owner.property_alerts_enabled:
+        from app.services.notification_service import FirebaseNotificationService
+        FirebaseNotificationService.send_notification(
+            fcm_token=owner.fcm_token,
+            title="Your property has been approved!",
+            body=f"Congratulations! Your property '{db_property.title}' has been approved and is now live.",
+            notification_type="property_alert",
+            data={"property_id": str(db_property.id)}
+        )
     return db_property
 
 
